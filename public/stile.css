@@ -104,6 +104,7 @@ dialog .azioni{margin-top:16px}
 
 /* pagina personale */
 .pag{max-width:1140px;margin:0 auto}
+.comandi-testata{display:inline-flex;flex-wrap:wrap;gap:8px}
 .testata{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:20px 0 16px}
 .testata h1{font-size:clamp(22px,5vw,34px);text-shadow:4px 4px 0 var(--rosso-scuro);overflow-wrap:anywhere}
 body.verde .testata h1{text-shadow:4px 4px 0 var(--verde-scuro)}
@@ -377,3 +378,31 @@ body.tv-pag{--s:min(8px,.7vh);--lato:clamp(16px,3vw,56px);display:flex;flex-dire
   .fascia{animation:none}
   .neve{display:none}
 }
+
+/* ===== Guide (/guida e /admin/<token>/guida) ===== */
+.guida{max-width:860px;margin:0 auto;display:grid;gap:22px}
+.guida .comandi{display:flex;flex-wrap:wrap;gap:10px}
+.indice ol{margin:6px 0 0;padding-left:1.4em;columns:2 220px;column-gap:28px}
+.indice li{margin:4px 0;break-inside:avoid}
+.indice a,.sezione a{color:var(--rosso-scuro);font-weight:700}
+.sezione summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px}
+.sezione summary::-webkit-details-marker{display:none}
+.sezione summary::before{content:"+";flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--verde);color:var(--oro);font:400 16px/1 var(--f-pixel)}
+.sezione[open] summary::before{content:"−"}
+.sezione summary h2{margin:0}
+.sezione .corpo{margin-top:12px;color:var(--inchiostro)}
+.sezione .corpo p{margin:0 0 12px}
+.sezione .corpo h3{font:700 21px/1.2 var(--f-testo);color:var(--verde);margin:18px 0 6px}
+.sezione .corpo ul,.sezione .corpo ol{margin:0 0 12px;padding-left:1.3em}
+.sezione .corpo li{margin:4px 0}
+.sezione code{font-family:ui-monospace,monospace;font-size:.85em;background:var(--lana-bianca);padding:0 4px;overflow-wrap:anywhere}
+.tabella-guida{overflow-x:auto;margin:0 0 14px}
+.tabella-guida table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.35}
+.tabella-guida th,.tabella-guida td{border:2px solid rgba(122,18,27,.25);padding:8px 10px;text-align:left;vertical-align:top}
+.tabella-guida th{background:var(--verde);color:var(--panna)}
+.tabella-guida td{background:var(--lana-bianca)}
+.da-sapere{margin:4px 0 14px;padding:12px 14px;background:var(--oro);color:var(--inchiostro)}
+.da-sapere p{margin:0}
+.da-sapere ul{margin:6px 0 0}
+.codice{background:var(--inchiostro);color:var(--panna);padding:12px;overflow-x:auto;font-size:14px}
+@media (max-width:520px){.tabella-guida table{font-size:15px}.tabella-guida th,.tabella-guida td{padding:6px 7px}}

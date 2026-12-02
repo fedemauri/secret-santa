@@ -36,6 +36,8 @@ const PAGINE = [
   [/^\/p\/[^/]+$/, '/persona.html'],
   [/^\/admin\/[^/]+$/, '/admin.html'],
   [/^\/admin\/[^/]+\/rivela$/, '/rivela.html'],
+  [/^\/admin\/[^/]+\/guida$/, '/guida-admin.html'],
+  [/^\/guida$/, '/guida.html'],
 ];
 
 async function instrada(request, env) {

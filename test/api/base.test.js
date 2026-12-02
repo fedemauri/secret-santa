@@ -37,10 +37,16 @@ test('API sconosciuta: 404 JSON senza cache', async () => {
   assert.ok((await r.json()).errore);
 });
 
+test('le guide hanno il loro titolo, non la pagina base', async () => {
+  assert.match(await (await fetch(BASE + '/guida')).text(), /<title>Come si gioca/);
+  assert.match(await (await fetch(BASE + '/admin/qualcosa/guida')).text(), /<title>Guida per chi organizza/);
+});
+
 test('pagine e file statici della fase 1', async () => {
   for (const [percorso, tipo] of [['/p/qualcosa', /text\/html/], ['/admin/qualcosa', /text\/html/],
     ['/stile.css', /text\/css/], ['/comune.js', /javascript/], ['/gruppo.js', /javascript/],
-    ['/persona.js', /javascript/], ['/admin.js', /javascript/]]) {
+    ['/persona.js', /javascript/], ['/admin.js', /javascript/],
+    ['/guida', /text\/html/], ['/admin/qualcosa/guida', /text\/html/], ['/guida.js', /javascript/]]) {
     const r = await fetch(BASE + percorso);
     assert.equal(r.status, 200, percorso);
     assert.match(r.headers.get('content-type'), tipo, percorso);

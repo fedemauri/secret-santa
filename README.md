@@ -11,8 +11,12 @@ semplice, senza build e senza dipendenze npm.
 | `/p/<token>` | ognuno | la propria pagina: regole, conto alla rovescia, liste dei desideri, chat, i quattro indizi (uno ogni 3 giorni, l'ultimo il giorno dello scambio), l'ipotesi sul proprio Babbo; dopo la rivelazione il proprio Babbo e la classifica |
 | `/admin/<ADMIN_TOKEN>` | chi organizza | pannello: iscritti, regole, iscrizioni, estrazione, link perso, la serata (chiudi le ipotesi, avvia la rivelazione) |
 | `/admin/<ADMIN_TOKEN>/rivela` | il televisore | la rivelazione: una persona per tocco, poi la classifica |
+| `/guida` | tutti | la guida per chi gioca (pulsante «Come si gioca» nelle pagine del gruppo e personale, «Leggi la guida completa» nella pagina base) |
+| `/admin/<ADMIN_TOKEN>/guida` | chi organizza | la guida per chi organizza (pulsante nel pannello) |
 
 Nel pannello non c'è mai chi ha pescato chi: solo nomi e contatori.
+
+Se cambia una regola, si aggiornano `public/guida.html` / `public/guida-admin.html`.
 
 Dopo l'estrazione non si iscrive più nessuno (403, e il pannello non offre di riaprire le iscrizioni): per aggiungere
 qualcuno: **Annulla l'estrazione** nel pannello (solo a gioco aperto, doppia conferma) → la persona nuova si iscrive

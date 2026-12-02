@@ -1,6 +1,7 @@
 import { $, api, NIENTE_RETE, segmento, vestiPagina, fermo, copia, chiedi } from '/comune.js';
 
 const H = { 'X-Admin': segmento(2) };
+$('#guida').href = location.pathname.replace(/\/$/, '') + '/guida';
 const main = $('#main');
 const conferma = $('#dlg-conferma');
 const msgErrore = (x, prima) => (x.stato === 0 ? NIENTE_RETE : x.dati?.errore ? `${prima}: ${x.dati.errore.toLowerCase()}.` : `${prima}. Riprova.`);
@@ -136,7 +137,7 @@ $('#estrai').onclick = async () => {
   await estrai({}, $('#estrai'), $('#est-err'), 'Estrazione non fatta');
 };
 $('#rifai').onclick = async () => {
-  if (!(await chiedi(conferma, 'Rifare l\'estrazione da capo? Tutti ricevono un destinatario, un Babbo e un nome da elfo nuovi.', 'Sì, da capo'))) return;
+  if (!(await chiedi(conferma, 'Rifare l\'estrazione da capo? Tutti vengono ripescati, con un nome da elfo nuovo (il destinatario può anche uscire uguale).', 'Sì, da capo'))) return;
   if (!(await chiedi(conferma, 'Si perdono tutte le chat, tutti gli indizi, le ipotesi e le spunte «già preso». Non si torna indietro.', 'Rifai l\'estrazione'))) return;
   await estrai({ rifai: true }, $('#rifai'), $('#rifai-err'), 'Estrazione non rifatta');
 };
