@@ -3,7 +3,7 @@ export const $ = (s, el = document) => el.querySelector(s);
 export const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ===== Lana a pixel: ogni carattere di una bitmap diventa una maglia a V in SVG ===== */
-const C = { rosso: '#B3202A', rossoVivo: '#D9433F', verde: '#174A29', panna: '#F4E9D0', oro: '#E8B23A', oroScuro: '#9A6A12', bianco: '#FFF8E8', inchiostro: '#2A0E12' };
+export const C = { rosso: '#B3202A', rossoVivo: '#D9433F', verde: '#174A29', panna: '#F4E9D0', oro: '#E8B23A', oroScuro: '#9A6A12', bianco: '#FFF8E8', inchiostro: '#2A0E12' };
 const ombra = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.66).toString(16).padStart(2, '0')).join('');
 function maglia(bitmap, pal) {
   const h = bitmap.length, w = bitmap[0].length;
@@ -38,12 +38,18 @@ const ICONE = {
   moneta: () => maglia(['..gggg..', '.gggggg.', 'gggddggg', 'ggdggggg', 'ggdggggg', 'gggddggg', '.gggggg.', '..gggg..'], { g: C.oro, d: C.oroScuro }),
   calendario: () => maglia(['.d....d.', 'rrrrrrrr', 'rrrrrrrr', 'cccccccc', 'cdcdcdcc', 'cccccccc', 'cdcdcccc', 'cccccccc'], { r: C.rossoVivo, c: C.panna, d: C.inchiostro }),
   casa: () => maglia(['...rr...', '..rrrr..', '.rrrrrr.', 'rrrrrrrr', '.cccccc.', '.cggcoc.', '.cggccc.', '.cggccc.'], { r: C.rossoVivo, c: C.panna, g: C.oroScuro, o: C.oro }),
+  pacco: () => maglia([
+    '....g......g....', '...gGg....gGg...', '...g.gg..gg.g...', '....g.gggg.g....', '.....gggggg.....',
+    'rrrrrrrggrrrrrrr', 'rcrrrrrggrrrrrrr', 'RRRRRRRggRRRRRRR', '.rrrrrrggrrrrrR.', '.rcrrrrggrrrrrR.',
+    '.rrrrrrggrrrrrR.', '.rrrrrrggrrrrrR.', '.rrrrrrggrrrrrR.', '.rrrrrrggrrrrrR.', '.RRRRRRggRRRRRR.'],
+  { r: C.rossoVivo, R: '#A3242C', g: C.oro, G: C.oroScuro, c: C.bianco }),
 };
 
 export function vestiPagina() {
   const r = document.documentElement.style;
   r.setProperty('--maglia-rossa', maglia(['.'], { '.': C.rosso }).url);
   r.setProperty('--maglia-verde', maglia(['.'], { '.': C.verde }).url);
+  r.setProperty('--maglia-panna', maglia(['.'], { '.': C.panna }).url);
   document.querySelectorAll('[data-fascia]').forEach((el) => {
     const f = FASCE[el.dataset.fascia]();
     el.style.cssText = `--img:${f.url};--cw:${f.w};--ch:${f.h}`;

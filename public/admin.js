@@ -6,12 +6,13 @@ const conferma = $('#dlg-conferma');
 const msgErrore = (x, prima) => (x.stato === 0 ? NIENTE_RETE : x.dati?.errore ? `${prima}: ${x.dati.errore.toLowerCase()}.` : `${prima}. Riprova.`);
 vestiPagina();
 
-let regoleCaricate = false;
+let regoleCaricate = false, fase = 'iscrizioni', persone = [], esclusioni = [];
 async function carica() {
   const r = await api('/api/admin', { h: H });
   if (r.stato !== 200) return fermo(main, r.stato);
   // solo questi campi: il pannello non mostra mai chi ha pescato chi
-  const { iscrizioniAperte, regole, persone, codiceGruppo } = r.dati;
+  const { iscrizioniAperte, regole, codiceGruppo, contatori } = r.dati;
+  ({ fase, persone, esclusioni } = r.dati);
   main.removeAttribute('aria-busy');
   $('#colonne').hidden = false;
 
@@ -22,7 +23,8 @@ async function carica() {
   const st = $('#stato-iscr');
   st.textContent = iscrizioniAperte ? 'Aperte' : 'Chiuse';
   st.classList.toggle('chiuse', !iscrizioniAperte);
-  $('#stato-aiuto').textContent = iscrizioniAperte ? 'Chi ha il link del gruppo può iscriversi.' : 'Nessuno può iscriversi finché non le riapri.';
+  $('#stato-aiuto').textContent = !iscrizioniAperte ? 'Nessuno può iscriversi finché non le riapri.'
+    : fase === 'iscrizioni' ? 'Chi ha il link del gruppo può iscriversi.' : 'Chi si iscrive adesso entra subito nel giro.';
   const b = $('#cambia-iscr');
   b.textContent = iscrizioniAperte ? 'Chiudi le iscrizioni' : 'Riapri le iscrizioni';
   b.onclick = async () => {
@@ -38,6 +40,13 @@ async function carica() {
   const ul = $('#persone');
   ul.replaceChildren(...persone.map(rigaPersona));
   if (!persone.length) ul.append(Object.assign(document.createElement('li'), { className: 'vuoto', textContent: 'Ancora nessuno: manda il link del gruppo.' }));
+
+  const prima = fase === 'iscrizioni';
+  $('#prima-est').hidden = !prima;
+  $('#dopo-est').hidden = prima;
+  $('#rifai-box').hidden = fase !== 'gioco';
+  if (prima) mostraEsclusioni();
+  else mostraContatori(contatori);
 
   if (!regoleCaricate) { // non sovrascrivere quello che si sta scrivendo dopo un'altra azione
     for (const k of ['budget', 'quando', 'dove', 'testo']) $('#' + k).value = regole[k] ?? '';
@@ -69,7 +78,8 @@ function rigaPersona(p) {
       $('#dlg-link').showModal();
     }),
     bottone('Togli', 'rosso', async () => {
-      if (!(await chiedi(conferma, `Togliere ${p.nome} dal gioco? Il suo link smette di funzionare e la sua lista dei desideri sparisce.`, 'Togli'))) return;
+      const dopoEst = fase === 'iscrizioni' ? '' : ' Chi l\'aveva pescato riceve un altro destinatario.';
+      if (!(await chiedi(conferma, `Togliere ${p.nome} dal gioco? Il suo link smette di funzionare e la sua lista dei desideri sparisce.${dopoEst}`, 'Togli'))) return;
       const x = await api('/api/admin/persone/' + p.id, { metodo: 'DELETE', h: H });
       $('#persone-err').textContent = x.stato === 200 ? '' : msgErrore(x, 'Non tolto');
       carica();
@@ -77,6 +87,75 @@ function rigaPersona(p) {
   );
   li.append(nome, comandi);
   return li;
+}
+
+/* ===== Coppie da tenere separate (solo prima dell'estrazione) ===== */
+function mostraEsclusioni() {
+  const nomeDi = new Map(persone.map((p) => [p.id, p.nome]));
+  const ul = $('#esclusioni');
+  ul.replaceChildren(...esclusioni.map(([a, b], i) => {
+    const li = document.createElement('li');
+    const testo = `${nomeDi.get(a)} e ${nomeDi.get(b)}`;
+    const t = document.createElement('span'); t.className = 'testo'; t.textContent = testo;
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'btn panna piccolo px'; x.textContent = 'Togli';
+    x.setAttribute('aria-label', 'Togli la coppia ' + testo);
+    x.onclick = () => salvaEsclusioni(esclusioni.filter((_, j) => j !== i));
+    li.append(t, x);
+    return li;
+  }));
+  if (!esclusioni.length) ul.append(Object.assign(document.createElement('li'), { className: 'vuoto', textContent: 'Nessuna: chiunque può pescare chiunque.' }));
+  for (const sel of [$('#esc-a'), $('#esc-b')]) {
+    const prima = sel.value;
+    sel.replaceChildren(...[...persone].sort((x, y) => x.nome.localeCompare(y.nome, 'it')).map((p) => new Option(p.nome, p.id)));
+    if (persone.some((p) => String(p.id) === prima)) sel.value = prima;
+  }
+  if (!$('#esc-b').value || $('#esc-b').value === $('#esc-a').value) $('#esc-b').selectedIndex = persone.length > 1 ? 1 : 0;
+}
+
+$('#esc-aggiungi').onclick = () => {
+  const a = Number($('#esc-a').value), b = Number($('#esc-b').value), err = $('#esc-err');
+  if (persone.length < 2) { err.textContent = 'Servono almeno due iscritti.'; return; }
+  if (a === b) { err.textContent = 'Scegli due persone diverse.'; return $('#esc-b').focus(); }
+  if (esclusioni.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) { err.textContent = 'Questa coppia c\'è già.'; return; }
+  salvaEsclusioni([...esclusioni, [a, b]]);
+};
+
+async function salvaEsclusioni(lista) {
+  const x = await api('/api/admin/esclusioni', { metodo: 'PUT', corpo: lista, h: H });
+  $('#esc-err').textContent = x.stato === 200 ? '' : msgErrore(x, 'Coppie non salvate');
+  if (x.stato !== 0) carica();
+}
+
+/* ===== Estrazione: una volta sola; rifarla cancella il gioco di tutti ===== */
+$('#estrai').onclick = async () => {
+  if (!(await chiedi(conferma, `Fare l'estrazione adesso tra ${persone.length} persone? Le iscrizioni si chiudono e ognuno scopre a chi fa il regalo.`, 'Fai l\'estrazione'))) return;
+  await estrai({}, $('#estrai'), $('#est-err'), 'Estrazione non fatta');
+};
+$('#rifai').onclick = async () => {
+  if (!(await chiedi(conferma, 'Rifare l\'estrazione da capo? Tutti ricevono un destinatario, un Babbo e un nome da elfo nuovi.', 'Sì, da capo'))) return;
+  if (!(await chiedi(conferma, 'Si perdono tutte le chat, tutti gli indizi, le ipotesi e le spunte «già preso». Non si torna indietro.', 'Rifai l\'estrazione'))) return;
+  await estrai({ rifai: true }, $('#rifai'), $('#rifai-err'), 'Estrazione non rifatta');
+};
+async function estrai(corpo, btn, err, prima) {
+  btn.disabled = true;
+  const x = await api('/api/admin/estrazione', { metodo: 'POST', corpo, h: H }); // sempre un corpo JSON: vuoto dà 400
+  btn.disabled = false;
+  err.textContent = x.stato === 200 ? '' : msgErrore(x, prima);
+  if (x.stato !== 0) carica();
+}
+
+function mostraContatori(c) {
+  const n = persone.length;
+  const righe = [[c.conIndizi, 'ha scritto almeno un indizio', 'hanno scritto almeno un indizio'],
+    [c.conMessaggi, 'ha scritto almeno un messaggio', 'hanno scritto almeno un messaggio'],
+    [c.conIpotesi, 'ha dato la sua ipotesi sul Babbo', 'hanno dato la loro ipotesi sul Babbo']];
+  $('#contatori').replaceChildren(...righe.map(([k, uno, tanti]) => {
+    const li = document.createElement('li');
+    const num = document.createElement('span'); num.className = 'contatore'; num.textContent = k;
+    li.append(num, ` su ${n} ${k === 1 ? uno : tanti}`);
+    return li;
+  }));
 }
 
 $('#form-regole').addEventListener('submit', async (e) => {

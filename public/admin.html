@@ -45,6 +45,36 @@
       </section>
     </div>
 
+    <div class="pannello">
+    <section class="toppa px" aria-labelledby="t-est">
+      <h2 id="t-est">Estrazione</h2>
+      <div id="prima-est">
+        <p class="sotto">Quando ci sono tutti, fai l'estrazione: le iscrizioni si chiudono e ognuno trova sulla sua pagina a chi fa il regalo.</p>
+        <h3>Coppie da tenere separate</h3>
+        <p class="aiuto">Per esempio chi vive insieme: non si pescano tra loro, in nessuna delle due direzioni.</p>
+        <ul class="elenco" id="esclusioni"></ul>
+        <div class="coppia">
+          <label class="campo" for="esc-a">Chi</label>
+          <select class="ingresso px" id="esc-a"></select>
+          <label class="campo" for="esc-b" style="margin-top:10px">non pesca e non è pescato da</label>
+          <select class="ingresso px" id="esc-b"></select>
+          <button class="btn verde px" type="button" id="esc-aggiungi">Aggiungi la coppia</button>
+          <p class="errore" id="esc-err" role="alert"></p>
+        </div>
+        <button class="btn rosso largo px" type="button" id="estrai">Fai l'estrazione</button>
+        <p class="errore" id="est-err" role="alert"></p>
+      </div>
+      <div id="dopo-est" hidden>
+        <p class="stato">Fatta</p>
+        <p class="sotto">Chi ha pescato chi non lo vedi nemmeno tu: qui ci sono solo i numeri del gioco.</p>
+        <ul class="contatori" id="contatori"></ul>
+        <div id="rifai-box">
+          <button class="btn panna px" type="button" id="rifai">Rifai l'estrazione</button>
+          <p class="errore" id="rifai-err" role="alert"></p>
+        </div>
+      </div>
+    </section>
+
     <section class="toppa px" aria-labelledby="t-regole">
       <h2 id="t-regole">Le regole</h2>
       <p class="sotto">Le vedono tutti, sulla pagina del gruppo e sulla propria.</p>
@@ -62,6 +92,7 @@
         <p class="vh" aria-live="polite" id="regole-ok"></p>
       </form>
     </section>
+    </div>
   </div>
 </main>
 <span class="fascia indietro fondo" data-fascia="abeti" aria-hidden="true"></span>

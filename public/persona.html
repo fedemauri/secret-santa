@@ -18,6 +18,7 @@
 <main class="pag" id="main" aria-busy="true">
   <div class="testata">
     <h1 id="ciao">Secret Santa</h1>
+    <p class="sono" id="sono" hidden>Tu sei <b id="mio-elfo"></b></p>
     <button class="btn verde piccolo px" type="button" id="home">Aggiungi alla Home</button>
   </div>
 
@@ -34,9 +35,55 @@
     <span class="cifra px"><span class="n" data-u="s">00</span><span class="u">secondi</span></span>
   </div>
 
+  <div class="gioco" id="gioco" hidden>
+    <div class="schede px" role="tablist" aria-label="Le tue due parti" data-sel="0">
+      <span class="cursore" aria-hidden="true"></span>
+      <button type="button" role="tab" id="tab-0" aria-controls="p-dest" aria-selected="true">Il tuo destinatario<span class="pallino" role="img" aria-label=", nuovi messaggi" hidden></span></button>
+      <button type="button" role="tab" id="tab-1" aria-controls="p-babbo" aria-selected="false" tabindex="-1">Il tuo Babbo<span class="pallino" role="img" aria-label=", nuovi messaggi" hidden></span></button>
+    </div>
+    <div class="colonne">
+      <section class="pannello" id="p-dest" role="tabpanel" aria-labelledby="tab-0">
+        <div class="toppa px">
+          <h2 class="chi">Fai il regalo a<strong id="dest-nome"></strong></h2>
+          <h3>La sua lista dei desideri</h3>
+          <p class="aiuto">Le spunte «già preso» le vedi solo tu.</p>
+          <ul class="desideri" id="dest-desideri"></ul>
+          <p class="errore" id="preso-err" role="alert"></p>
+        </div>
+        <div class="chat px" data-verso="destinatario">
+          <h3 id="c-dest">Chat con <span data-nome-dest></span><span class="pallino" role="img" aria-label=", nuovi messaggi" hidden></span></h3>
+          <p class="aiuto">Qui tu sei <b data-mio-elfo></b>: non sa chi sei.</p>
+          <ul class="messaggi" role="log" aria-labelledby="c-dest"></ul>
+          <form class="chat-form" novalidate><label class="vh" for="in-dest">Messaggio a <span data-nome-dest></span></label><input class="ingresso px" id="in-dest" maxlength="500" autocomplete="off" enterkeyhint="send"><button class="btn rosso px">Invia</button></form>
+          <p class="errore" role="alert"></p>
+        </div>
+        <div class="toppa px">
+          <h3 style="margin-top:0">I tuoi indizi per <span data-nome-dest></span></h3>
+          <p class="aiuto">Uno al giorno: lo legge alle 9 del mattino del suo giorno. Puoi scriverli in anticipo e cambiarli fino a quel momento.</p>
+          <ul class="miei" id="indizi-miei"></ul>
+        </div>
+      </section>
+
+      <section class="pannello via" id="p-babbo" role="tabpanel" aria-labelledby="tab-1">
+        <div class="toppa px">
+          <h2 class="chi">Il tuo Babbo si fa chiamare<strong data-elfo-babbo></strong></h2>
+          <h3>Gli indizi</h3>
+          <p class="aiuto">Escono alle 9 del mattino, fino al 21/12.</p>
+          <ul class="indizi" id="indizi-babbo"></ul>
+        </div>
+        <div class="chat px" data-verso="babbo">
+          <h3 id="c-babbo">Chat con <span data-elfo-babbo></span><span class="pallino" role="img" aria-label=", nuovi messaggi" hidden></span></h3>
+          <ul class="messaggi" role="log" aria-labelledby="c-babbo"></ul>
+          <form class="chat-form" novalidate><label class="vh" for="in-babbo">Messaggio al tuo Babbo</label><input class="ingresso px" id="in-babbo" maxlength="500" autocomplete="off" enterkeyhint="send"><button class="btn rosso px">Invia</button></form>
+          <p class="errore" role="alert"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+
   <div class="colonne" id="colonne" hidden>
     <div class="pannello">
-      <section class="attesa px" aria-labelledby="t-attesa">
+      <section class="attesa px" id="attesa" aria-labelledby="t-attesa">
         <h2 id="t-attesa">Il pacco è ancora chiuso</h2>
         <p id="attesa-testo">L'estrazione non è ancora avvenuta. Quando chi organizza la fa, qui scopri a chi fai il regalo.</p>
       </section>
@@ -65,8 +112,30 @@
       </form>
     </section>
   </div>
+  <p class="vh" aria-live="polite" id="annuncio"></p>
 </main>
 <span class="fascia fondo" data-fascia="renne" aria-hidden="true"></span>
+
+<dialog id="dlg-scoperta" class="scoperta" aria-labelledby="t-sco">
+  <span class="fascia" data-fascia="abeti" aria-hidden="true"></span>
+  <div class="est">
+    <h2 id="t-sco">L'estrazione è fatta!</h2>
+    <p class="sub">Nel pacco c'è il nome della persona a cui farai il regalo.</p>
+    <div class="arena" id="arena">
+      <button type="button" id="apri-regalo" aria-label="Apri il pacco e scopri chi hai pescato"><i class="pacco" data-icona="pacco" aria-hidden="true"></i></button>
+      <div class="rivela px" id="rivela" hidden>
+        <p class="chi">Il tuo destinatario è</p>
+        <p class="cucito" id="sco-nome"><span class="riga"></span><span class="riga"></span></p>
+        <div class="dopo">
+          <p>Nella chat sarai <b data-mio-elfo></b>. Non dirlo a nessuno.</p>
+          <form method="dialog"><button class="btn largo px">Vai alla tua pagina</button></form>
+        </div>
+      </div>
+    </div>
+    <p class="premi" id="premi" aria-live="polite"></p>
+  </div>
+  <div class="lampo" id="lampo" aria-hidden="true"></div>
+</dialog>
 
 <dialog id="dlg-home" class="px" aria-labelledby="dlg-t">
   <h2 id="dlg-t">Aggiungi alla Home</h2>

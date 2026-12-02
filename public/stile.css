@@ -16,7 +16,7 @@ html,body{margin:0}
 body{min-height:100vh;overflow-x:hidden;color:var(--panna);font:400 18px/1.45 var(--f-testo);
   background:var(--maglia-rossa,none) 0 0/12px 12px,var(--rosso);padding:0 16px 48px}
 body.verde{background:var(--maglia-verde,none) 0 0/12px 12px,var(--verde)}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--oro);outline-offset:6px}
 [tabindex="-1"]:focus{outline:none} /* titoli messi a fuoco dal codice, non da tastiera */
@@ -137,6 +137,126 @@ body.verde .testata h1{text-shadow:4px 4px 0 var(--verde-scuro)}
 .contatore{font:400 22px/1 var(--f-pixel);color:var(--rosso);margin-right:6px}
 .stato{display:inline-block;padding:4px 10px;margin:0 0 12px;font-weight:700;background:var(--verde);color:var(--panna)}
 .stato.chiuse{background:var(--rosso-scuro)}
+
+/* ===== Fase 2: pagina personale dopo l'estrazione ===== */
+.testata .sono{margin-right:auto}
+.testata .sono b{color:var(--oro)}
+.schede{display:grid;grid-template-columns:1fr 1fr;margin:0 0 22px;position:relative;background:var(--rosso-scuro);--b:var(--panna)}
+.schede button{position:relative;z-index:1;min-height:50px;border:0;background:none;cursor:pointer;font-weight:700;font-size:17px;line-height:1.2;padding:4px 6px}
+.schede button[aria-selected="true"]{color:var(--inchiostro)}
+.schede .cursore{position:absolute;inset:0 auto 0 0;width:50%;background:var(--oro);transition:transform .24s steps(3)}
+.schede[data-sel="1"] .cursore{transform:translateX(100%)}
+.pallino{display:inline-block;width:12px;height:12px;background:var(--rosso-vivo);margin-left:8px;box-shadow:0 0 0 3px var(--panna);animation:lampeggia 1s steps(1) infinite;vertical-align:1px}
+@keyframes lampeggia{50%{opacity:0}}
+.gioco .colonne{margin-bottom:28px}
+@media (max-width:759px){ .gioco .via{display:none} }
+@media (min-width:760px){ .schede{display:none} }
+.toppa h2.chi{font:600 18px/1.45 var(--f-testo);color:var(--inchiostro);margin:0}
+.chi strong{display:block;margin-top:8px;font:400 22px/1.35 var(--f-pixel);color:var(--rosso);overflow-wrap:anywhere}
+.toppa .aiuto{margin-top:4px}
+
+.desideri{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
+.desideri li{display:flex;align-items:center;gap:12px;padding:6px 0 10px;border-bottom:2px dashed rgba(122,18,27,.3)}
+.desideri .testo{flex:1;min-width:0;overflow-wrap:anywhere}
+.desideri a{display:inline-flex;align-items:center;min-height:44px;color:var(--rosso-scuro);font-weight:700;text-underline-offset:3px}
+.desideri li.preso .testo{text-decoration:line-through;text-decoration-thickness:2px;color:#6d4a4f}
+.desideri .vuoto{border:0;color:var(--inchiostro-tenue);font-style:italic}
+.preso-btn{flex:none;min-height:44px;padding:0 10px;border:0;background:var(--lana-bianca);cursor:pointer;font-weight:700;font-size:16px;display:inline-flex;align-items:center;gap:8px;--b:var(--verde)}
+.preso-btn .casella{width:16px;height:16px;box-shadow:inset 0 0 0 3px var(--verde);display:grid;place-items:center}
+.preso-btn[aria-pressed="true"]{background:var(--verde);color:var(--panna);--b:var(--verde-scuro)}
+.preso-btn[aria-pressed="true"] .casella{background:var(--oro);box-shadow:inset 0 0 0 3px var(--oro)}
+.preso-btn[aria-pressed="true"] .casella::after{content:"";width:6px;height:6px;background:var(--inchiostro);animation:scatta .3s steps(2)}
+
+.chat{background:var(--lana-bianca);color:var(--inchiostro);padding:14px 14px 16px;--b:var(--verde)}
+.chat h3{font:700 21px/1.2 var(--f-testo);color:var(--verde);margin:0 0 4px;overflow-wrap:anywhere}
+.chat .aiuto{margin:0}
+.chat :focus-visible{outline-color:var(--verde)}
+.messaggi{list-style:none;margin:10px 0 0;padding:6px;display:flex;flex-direction:column;gap:14px;max-height:340px;overflow-y:auto}
+.msg{max-width:84%;padding:8px 12px;font-size:17px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line}
+.msg small{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700;white-space:normal}
+.msg time{font-weight:400;opacity:.8}
+.msg.mio{align-self:flex-end;background:var(--verde);color:var(--panna);margin-right:6px;--b:var(--verde-scuro)}
+.msg.suo{align-self:flex-start;background:var(--panna);color:var(--inchiostro);margin-left:6px;--b:var(--rosso)}
+.msg.suo small{color:var(--rosso-scuro)}
+.msg.da-leggere{--b:var(--oro-scuro)}
+.messaggi .vuoto{color:var(--inchiostro-tenue);font-style:italic;text-align:center;padding:8px}
+.chat-form{display:flex;gap:14px;margin-top:14px}
+.chat-form .ingresso{flex:1;min-width:0;font-size:17px}
+.chat .errore{margin-top:10px}
+
+/* indizi del proprio Babbo: usciti a tutta riga, quelli da venire come caselle chiuse */
+.indizi{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:14px}
+.indizi li{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:76px;padding:8px}
+.indizi li.aperto{grid-column:1/-1;background:var(--lana-bianca);--b:var(--oro-scuro);font-size:18px;overflow-wrap:anywhere}
+.indizi .giorno{font-weight:700;color:var(--rosso-scuro);font-size:16px}
+.indizi li.chiuso{background:var(--maglia-verde,none) 0 0/10px 10px,var(--verde);color:var(--panna);text-align:center;--b:var(--verde-scuro)}
+.indizi li.chiuso .giorno{color:var(--panna);font:400 15px/1.2 var(--f-pixel);text-shadow:2px 2px 0 var(--verde-scuro)}
+.indizi li.chiuso span:last-child{font-size:16px;text-shadow:2px 2px 0 var(--verde-scuro)}
+.indizi .vuoto{grid-column:1/-1;min-height:0;padding:0;color:var(--inchiostro-tenue);font-style:italic}
+
+/* indizi da programmare per il destinatario */
+.miei{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:14px}
+.miei li{padding:0 0 12px;border-bottom:2px dashed rgba(122,18,27,.3)}
+.miei li:last-child{border-bottom:0}
+.miei label,.miei .giorno{display:block;font-weight:700;color:var(--verde);margin:0 0 6px}
+.miei .ingresso{min-height:76px;font-size:17px}
+.miei .riga-salva{display:flex;align-items:center;gap:12px;margin-top:10px}
+.miei .riga-salva .errore{margin:0;flex:1}
+.miei li.uscito{color:var(--inchiostro-tenue);overflow-wrap:anywhere}
+.miei li.uscito .giorno{color:var(--inchiostro-tenue)}
+.miei li.uscito .giorno::after{content:" · uscito";font-weight:400}
+
+/* scoperta del destinatario: il pacco si lavora a maglia, esplode, il nome si cuce */
+dialog.scoperta{max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:0 16px 40px;overflow-y:auto;overflow-x:hidden;color:var(--panna);
+  background:var(--maglia-verde,none) 0 0/12px 12px,var(--verde)}
+dialog.scoperta::backdrop{background:var(--verde-scuro)}
+dialog.scoperta :focus-visible{outline-color:var(--oro)}
+.est{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:760px;margin:0 auto}
+.est h2{font-size:clamp(20px,6vw,40px);line-height:1.35;margin:28px 0 8px;color:var(--panna);text-shadow:4px 4px 0 var(--verde-scuro)}
+.est .sub{margin:0;font-size:20px}
+.arena{position:relative;display:grid;place-items:center;width:100%;min-height:300px;margin:8px 0 4px}
+.arena > *{grid-area:1/1}
+#apri-regalo{border:0;background:none;padding:12px;cursor:pointer;display:grid;place-items:center}
+.pacco{display:block;--g:10px;width:calc(16*var(--g));height:calc(15*var(--g));background:var(--img) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+.arena.sferruzza .pacco{animation:sferruzza 1.8s steps(15) both}
+@keyframes sferruzza{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
+.arena.pronto .pacco{animation:saltella 1s steps(2) infinite}
+@keyframes saltella{50%{transform:translateY(-8px)}}
+.arena.trema .pacco{animation:trema .5s steps(8) both}
+@keyframes trema{0%{transform:translate(0,0)}12%{transform:translate(-6px,2px)}25%{transform:translate(6px,-4px)}37%{transform:translate(-8px,0)}50%{transform:translate(8px,4px)}62%{transform:translate(-6px,-6px) scale(1.05)}75%{transform:translate(6px,2px) scale(1.1)}87%{transform:scale(1.18)}100%{transform:scale(1.25)}}
+.arena.esploso #apri-regalo{visibility:hidden}
+.premi{margin:0;min-height:1.6em;font-size:20px;font-weight:700;color:var(--oro)}
+.premi.lampeggia{animation:lampeggia 1s steps(1) infinite}
+.lampo{position:fixed;inset:0;z-index:7;background:var(--lana-bianca);pointer-events:none;opacity:0}
+.lampo.via{animation:lampo .3s steps(3) both}
+@keyframes lampo{0%{opacity:.9}33%{opacity:0}66%{opacity:.6}100%{opacity:0}}
+.scheggia{position:fixed;z-index:6;pointer-events:none}
+.rivela{width:min(100%,520px);padding:22px 16px 26px;background:var(--verde-scuro);--b:var(--panna)}
+.rivela .chi{margin:0 0 12px;font-size:20px}
+.cucito{display:grid;gap:10px;justify-items:center;margin:0}
+.cucito .riga{display:block;max-width:100%;overflow-wrap:anywhere;font:400 clamp(26px,8vw,64px)/1.15 var(--f-pixel);color:var(--panna);
+  background:var(--maglia-panna,none) 0 0/8px 8px,var(--panna);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(4px 4px 0 var(--rosso))}
+.cucito .riga:empty{display:none}
+.rivela.cuci .riga{animation:cuci 1.2s steps(8) both}
+.rivela.cuci .riga:nth-child(2){animation-delay:1.25s}
+@keyframes cuci{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.dopo{margin-top:16px}
+.dopo p{margin:0 0 6px;font-size:20px}
+.dopo b{color:var(--oro)}
+.rivela.cuci .dopo{animation:compari .4s steps(4) 2.6s both}
+
+/* pannello: esclusioni ed estrazione */
+.coppia{display:grid;gap:4px;margin-top:14px}
+.coppia .btn{margin-top:12px}
+select.ingresso{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--verde) 50%),linear-gradient(135deg,var(--verde) 50%,transparent 50%);
+  background-position:calc(100% - 22px) 50%,calc(100% - 14px) 50%;background-size:8px 8px;background-repeat:no-repeat;padding-right:40px}
+.contatori{list-style:none;margin:6px 0 16px;padding:0;display:grid;gap:10px}
+.toppa .sotto + h3{margin-top:10px}
+
+@media (min-width:760px){
+  .pacco{--g:13px}
+}
 
 @media (min-width:760px){
   :root{--s:8px}
