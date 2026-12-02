@@ -50,17 +50,27 @@ export function indiziPerDest(lista, dest) {
   const ul = $('#indizi-miei'), box = $('#editor-miei'), a = document.activeElement, fuoco = a?.id === 'ind-testo' ? [a.selectionStart, a.selectionEnd] : null;
   const giorni = lista.map((i) => i.giorno);
   const scegli = (g) => () => { selMiei = g; indiziPerDest(lista, dest); };
-  ul.replaceChildren(...lista.map((i, k) => casella(k + 1, i.giorno,
-    i.sbloccato ? '🔓 aperto' : segnoScritto(i.giorno, i.testo),
-    { sel: i.giorno === selMiei, etichetta: `${numero(giorni, i.giorno)}, ${giornoLungo(i.giorno)}, ${i.sbloccato ? 'già aperto' : i.testo ? 'scritto' : 'da scrivere'}`, clic: scegli(i.giorno) })));
+  ul.replaceChildren(...lista.map((i, k) => {
+    const base = `${numero(giorni, i.giorno)}, ${giornoLungo(i.giorno)}`;
+    const li = casella(k + 1, i.giorno, i.sbloccato ? '🔓 aperto' : segnoScritto(i.giorno, i.testo),
+      { sel: i.giorno === selMiei, etichetta: `${base}, ${i.sbloccato ? 'già aperto' : parola(i.giorno, i.testo)}`, clic: scegli(i.giorno) });
+    li.firstChild.dataset.base = base;
+    return li;
+  }));
   const i = lista.find((x) => x.giorno === selMiei);
   if (!i) { box.replaceChildren(el('p', 'vuoto', 'Nessun indizio da scrivere: i giorni degli indizi sono passati.')); return; }
   box.replaceChildren(i.sbloccato ? apertoLetto(i, giorni) : editor(i, giorni));
   if (fuoco) { const t = $('#ind-testo'); t?.focus({ preventScroll: true }); t?.setSelectionRange(...fuoco); }
 }
 const segnoScritto = (g, salvato) => bozze.has(g) ? 'bozza' : salvato ? 'scritto ✓' : 'da scrivere';
+const parola = (g, salvato) => bozze.has(g) ? 'bozza non salvata' : salvato ? 'scritto' : 'da scrivere';
 // il segno della casella scelta si aggiorna mentre si scrive o dopo il salvataggio
-const aggiornaSegno = (g, salvato) => { const s = $('#indizi-miei .casella.scelta .segno'); if (s) s.textContent = segnoScritto(g, salvato); };
+const aggiornaSegno = (g, salvato) => {
+  const b = $('#indizi-miei .casella.scelta');
+  if (!b) return;
+  b.querySelector('.segno').textContent = segnoScritto(g, salvato);
+  b.setAttribute('aria-label', `${b.dataset.base}, ${parola(g, salvato)}`);
+};
 function apertoLetto(i, giorni) {
   const d = el('div');
   d.append(el('p', 'giorno', `${numero(giorni, i.giorno)} · ${giornoCorto(i.giorno)} · uscito`), el('p', 'testo-indizio', i.testo ?? 'Nessun indizio quel giorno.'));
