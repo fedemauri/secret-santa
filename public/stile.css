@@ -13,6 +13,9 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
+/* Press Start 2P ha una legatura "fi" larga una lettera sola: "elfi" diventava "elñ" sulla TV.
+   !important perché lo shorthand `font:` delle singole classi la rimetterebbe a normal */
+*,*::before,*::after{font-variant-ligatures:none!important}
 body{min-height:100vh;overflow-x:hidden;color:var(--panna);font:400 18px/1.45 var(--f-testo);
   background:var(--maglia-rossa,none) 0 0/12px 12px,var(--rosso);padding:0 16px 48px}
 body.verde{background:var(--maglia-verde,none) 0 0/12px 12px,var(--verde)}
