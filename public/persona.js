@@ -43,6 +43,7 @@ function riga(d, nuovo = false) {
   b.onclick = async () => {
     b.disabled = true;
     const x = await api('/api/desideri/' + d.id, { metodo: 'DELETE', h: H });
+    if (x.stato === 401) return fermo(main, 401); // link rigenerato o persona tolta mentre la pagina era aperta
     if (x.stato === 204 || x.stato === 404) { li.remove(); vuota(); $('#testo').focus(); }
     else { b.disabled = false; $('#des-err').textContent = x.stato ? 'Non sono riuscito a toglierlo. Riprova.' : NIENTE_RETE; }
   };
@@ -59,6 +60,7 @@ $('#form-desiderio').addEventListener('submit', async (e) => {
   btn.disabled = true;
   const x = await api('/api/desideri', { metodo: 'POST', corpo: { testo, link: link || null }, h: H });
   btn.disabled = false;
+  if (x.stato === 401) return fermo(main, 401);
   if (x.stato !== 201) {
     err.textContent = x.stato === 400 ? (x.dati?.errore ?? 'Desiderio non valido') + '.' : x.stato ? 'Non sono riuscito a salvarlo. Riprova.' : NIENTE_RETE;
     return;
@@ -72,7 +74,9 @@ $('#form-desiderio').addEventListener('submit', async (e) => {
 
 /* ===== Avviso (per esempio "il tuo destinatario è cambiato") ===== */
 $('#avviso-ok').onclick = async () => {
-  if ((await api('/api/avviso/visto', { metodo: 'POST', h: H })).stato === 204) $('#avviso').hidden = true;
+  const x = await api('/api/avviso/visto', { metodo: 'POST', h: H });
+  if (x.stato === 401) return fermo(main, 401);
+  if (x.stato === 204) $('#avviso').hidden = true;
 };
 
 $('#home').onclick = () => $('#dlg-home').showModal();

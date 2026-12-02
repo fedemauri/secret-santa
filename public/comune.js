@@ -81,22 +81,27 @@ function neve() {
 
 /* ===== API: { stato, dati }; stato 0 = rete giù ===== */
 export async function api(percorso, { metodo = 'GET', corpo, h = {} } = {}) {
+  let r;
   try {
-    const r = await fetch(percorso, {
+    r = await fetch(percorso, {
       method: metodo,
       headers: corpo === undefined ? h : { ...h, 'content-type': 'application/json' },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
-    const dati = (r.headers.get('content-type') ?? '').includes('json') ? await r.json() : null;
-    return { stato: r.status, dati };
   } catch {
     return { stato: 0, dati: null };
   }
+  let dati = null; // corpo illeggibile: si tiene lo stato vero, non "rete giù"
+  if ((r.headers.get('content-type') ?? '').includes('json')) try { dati = await r.json(); } catch {}
+  return { stato: r.status, dati };
 }
 export const NIENTE_RETE = 'Non riesco a collegarmi. Controlla la connessione e riprova.';
 
 /* il segmento n del percorso, per leggere token e codice dall'indirizzo */
-export const segmento = (n) => decodeURIComponent(location.pathname.split('/')[n] ?? '');
+// un % rovinato (link spezzato in chat) dà '' e quindi "Link non valido" dall'API, non una pagina bianca
+export function segmento(n) {
+  try { return decodeURIComponent(location.pathname.split('/')[n] ?? ''); } catch { return ''; }
+}
 
 /* ===== Date: regole.quando è un'ora locale di Roma come "2026-12-22T20:30" ===== */
 const RE_QUANDO = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/;
