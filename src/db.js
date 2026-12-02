@@ -1,32 +1,54 @@
 import { scegliElfi } from './estrazione.js';
+import { Errore } from './http.js';
 
 export const impostazione = async (env, chiave) =>
   (await env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(chiave).first())?.valore;
 
+export class StatoCambiato extends Errore {
+  constructor() { super(409, 'Riprova tra un attimo'); }
+}
+
+// Una lettura sola (il batch è una transazione): fase, iscritti, coppie, elfi ed esclusioni dello stesso istante.
 export async function statoAbbinamenti(env) {
-  const [abb, escl] = await env.DB.batch([
+  const [abb, escl, pers, fase] = await env.DB.batch([
     env.DB.prepare('SELECT babbo, destinatario, elfo FROM abbinamenti'),
     env.DB.prepare('SELECT a, b FROM esclusioni'),
+    env.DB.prepare('SELECT id FROM persone ORDER BY id'),
+    env.DB.prepare("SELECT valore FROM impostazioni WHERE chiave = 'fase'"),
   ]);
   return {
+    fase: fase.results[0]?.valore,
+    persone: pers.results.map((r) => r.id),
     mappa: new Map(abb.results.map((r) => [r.babbo, r.destinatario])),
     esclusi: new Set(escl.results.map((e) => `${e.a}-${e.b}`)), // a < b per lo schema
     elfi: new Map(abb.results.map((r) => [r.babbo, r.elfo])),
   };
 }
 
-// elfi: quelli di adesso; i Babbi rimasti li tengono, chi non ne ha ne riceve uno libero.
-// altre: istruzioni da eseguire in testa allo stesso batch (cancellazioni, impostazioni).
-// shortcut: due cambi nello stesso istante leggono la stessa mappa e il secondo vince; se il gruppo cresce, un controllo di versione.
-export async function applicaAbbinamenti(env, prima, dopo, elfi, altre = []) {
+// [sql, valori] di un'istruzione che fa fallire tutto il batch (CHECK a < b di esclusioni)
+// se fase, coppie o iscritti non sono più quelli di `stato`: niente scritture sopra un cambio arrivato nel frattempo.
+export function guardia(stato) {
+  return [`INSERT INTO esclusioni (a, b) SELECT 1, 0 WHERE
+    (SELECT valore FROM impostazioni WHERE chiave = 'fase') IS NOT ?1
+    OR (SELECT COALESCE(group_concat(c), '') FROM (SELECT babbo || '>' || destinatario AS c FROM abbinamenti ORDER BY babbo)) <> ?2
+    OR (SELECT COALESCE(group_concat(id), '') FROM (SELECT id FROM persone ORDER BY id)) <> ?3`,
+  [stato.fase, [...stato.mappa].sort((x, y) => x[0] - y[0]).map(([b, d]) => `${b}>${d}`).join(','), stato.persone.join(',')]];
+}
+
+// stato: quello letto da statoAbbinamenti (con elfi vuoti per rifare tutto da capo).
+// Tiene l'elfo solo chi tiene il destinatario: un elfo che passa a un destinatario nuovo legherebbe il vecchio e il nuovo.
+// altre: istruzioni da eseguire dopo la guardia, nello stesso batch (cancellazioni, impostazioni).
+export async function applicaAbbinamenti(env, stato, dopo, altre = []) {
+  const { mappa: prima, elfi } = stato;
   const p = (sql, ...v) => env.DB.prepare(sql).bind(...v);
-  const tenuti = new Map([...elfi].filter(([b]) => dopo.has(b)));
-  const nuovi = scegliElfi([...dopo.keys()].filter((b) => !tenuti.has(b)), new Set(tenuti.values()));
+  const tenuti = new Map([...elfi].filter(([b]) => dopo.has(b) && dopo.get(b) === prima.get(b)));
+  const nuovi = scegliElfi([...dopo.keys()].filter((b) => !tenuti.has(b)), new Set(elfi.values()));
   const babbiPrima = new Map([...prima].map(([b, d]) => [d, b]));
   const avviso = (id, a) =>
     p("UPDATE persone SET avviso = CASE WHEN avviso IS NULL OR avviso = ?1 THEN ?1 ELSE 'tutti_e_due' END WHERE id = ?2", a, id);
 
-  const st = [...altre, env.DB.prepare('DELETE FROM abbinamenti')];
+  const [g, v] = guardia(stato);
+  const st = [p(g, ...v), ...altre, env.DB.prepare('DELETE FROM abbinamenti')];
   // chi non era in prima (estrazione, ingresso) non riceve avvisi
   for (const [b, d] of dopo) {
     st.push(p('INSERT INTO abbinamenti (babbo, destinatario, elfo) VALUES (?, ?, ?)', b, d, tenuti.get(b) ?? nuovi.get(b)));
@@ -41,5 +63,10 @@ export async function applicaAbbinamenti(env, prima, dopo, elfi, altre = []) {
     p('UPDATE persone SET letto_da_babbo = 0 WHERE id = ?', d),
     p('UPDATE desideri SET preso = 0 WHERE persona = ?', d));
   st.push(env.DB.prepare('DELETE FROM ipotesi WHERE sospetto NOT IN (SELECT id FROM persone)'));
-  await env.DB.batch(st);
+  try {
+    await env.DB.batch(st);
+  } catch (e) {
+    if (/CHECK constraint failed/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
+    throw e;
+  }
 }

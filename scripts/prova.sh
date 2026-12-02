@@ -16,6 +16,8 @@ for _ in $(seq 60); do curl -s -m 2 -o /dev/null "$BASE/api/nulla" && break; sle
 curl -s -m 2 -o /dev/null "$BASE/api/nulla" || { echo "wrangler non risponde"; cat "$STATO/dev.log"; exit 1; }
 # i test leggono e scrivono il D1 locale dove le API non esistono ancora
 DB_FILE=$(find "$STATO/v3/d1" -name '*.sqlite' ! -name metadata.sqlite)
+[ -n "$DB_FILE" ] && [ "$(printf '%s\n' "$DB_FILE" | wc -l)" -eq 1 ] \
+  || { echo "serve un solo file del D1 locale in $STATO/v3/d1, trovati: ${DB_FILE:-nessuno}"; exit 1; }
 export BASE DB_FILE
 # i file girano in parallelo; estrazione.test.js cambia la fase per tutti, quindi va dopo, da solo
 node --test $(ls test/api/*.test.js | grep -v /estrazione.test.js) && node --test test/api/estrazione.test.js

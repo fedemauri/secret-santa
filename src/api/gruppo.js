@@ -1,4 +1,4 @@
-import { impostazione } from '../db.js';
+import { impostazione, StatoCambiato } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
 import { normalizzaNome } from '../nomi.js';
@@ -40,13 +40,14 @@ export async function iscrivi(request, env) {
     if (/UNIQUE/.test(String(e.message) + String(e.cause?.message))) return json({ errore: 'doppione' }, 409);
     throw e;
   }
-  if (fase === 'gioco') {
+  // l'estrazione può essere arrivata tra il controllo e l'inserimento: si rilegge la fase
+  if ((await impostazione(env, 'fase')) !== 'iscrizioni') {
     const id = r.meta.last_row_id;
     try {
       await inserisciTardivo(env, id);
     } catch (e) {
       await env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(id).run(); // senza abbinamento non entra
-      throw e;
+      throw e instanceof StatoCambiato ? e : new Errore(422, 'Non è stato possibile inserirti adesso: scrivi a chi organizza');
     }
   }
   return json({ token }, 201);

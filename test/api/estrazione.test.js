@@ -81,9 +81,13 @@ test('esclusioni impossibili: 422 con il messaggio, nessuna estrazione', async (
 test('estrazione con 6 iscritti: {"ok":true}, fase gioco, giorno a Roma', async () => {
   const [a, b] = P.map((p) => p.id);
   assert.equal(await (await adm('/esclusioni', 'PUT', [[a, b]])).text(), OK);
-  const r = await adm('/estrazione', 'POST', {}, { 'X-Ora-Finta': '2026-12-10T23:30:00Z' });
-  assert.equal(r.status, 200);
-  assert.equal(await r.text(), OK);
+  // due POST insieme: uno solo scrive, l'altro ha 409 (dalla guardia o dalla fase già cambiata)
+  const due = await Promise.all([1, 2].map(() => adm('/estrazione', 'POST', {}, { 'X-Ora-Finta': '2026-12-10T23:30:00Z' })));
+  const testi = await Promise.all(due.map((r) => r.text()));
+  assert.deepEqual(due.map((r) => r.status).sort(), [200, 409]);
+  assert.equal(testi[due.findIndex((r) => r.status === 200)], OK);
+  assert.ok([JSON.stringify({ errore: 'Estrazione già fatta' }), JSON.stringify({ errore: 'Riprova tra un attimo' })]
+    .includes(testi[due.findIndex((r) => r.status === 409)]));
   controllaValida(mappa());
   assert.equal(impostazione('fase'), 'gioco');
   assert.equal(impostazione('iscrizioni_aperte'), '0');
@@ -127,7 +131,12 @@ test('ritiro: {"ok":true}, coppie sparite senza chat e indizi, avvisi, le altre 
 
   const dopo = mappa();
   controllaValida(dopo);
-  for (const [bb, elfo] of elfi()) assert.equal(elfo, el.get(bb), 'gli elfi dei Babbi rimasti non cambiano');
+  // elfo uguale solo per chi tiene il destinatario; chi ne ha uno nuovo ha un elfo mai usato prima
+  for (const [bb, elfo] of elfi()) {
+    if (dopo.get(bb) === imposta.get(bb)) assert.equal(elfo, el.get(bb));
+    else assert.ok(![...el.values()].includes(elfo), `elfo di ${bb} già usato`);
+  }
+  assert.ok([...dopo].some(([bb, d]) => imposta.get(bb) !== d && bb !== y), 'la riparazione ha cambiato altre coppie');
   for (const [bb, d] of imposta) {
     const resta = dopo.get(bb) === d ? 1 : 0;
     assert.equal(conta('messaggi WHERE babbo = ? AND destinatario = ?', bb, d), resta);
@@ -180,14 +189,26 @@ test('ingresso tardivo: il nuovo ha destinatario ed elfo, cambia una coppia sola
   const dopo = mappa();
   controllaValida(dopo);
   assert.ok(dopo.has(g.id) && dopo.get(g.id) !== g.id);
-  assert.ok(elfi().get(g.id) && ![...elfiPrima.values()].includes(elfi().get(g.id)));
   const cambiati = [...prima].filter(([bb, d]) => dopo.get(bb) !== d);
   assert.equal(cambiati.length, 1);
   const [[aa, bb]] = cambiati;
   assert.deepEqual([dopo.get(aa), dopo.get(g.id)], [g.id, bb]);
+  const el = elfi(), usati = [...elfiPrima.values()];
+  for (const nuovo of [g.id, aa]) assert.ok(el.get(nuovo) && !usati.includes(el.get(nuovo)), `elfo di ${nuovo} non nuovo`);
+  assert.notEqual(el.get(g.id), el.get(aa));
+  for (const [b2, e2] of el) if (b2 !== g.id && b2 !== aa) assert.equal(e2, elfiPrima.get(b2));
   const avvisi = Object.fromEntries(sql('SELECT id, avviso FROM persone WHERE avviso IS NOT NULL').map((r) => [r.id, r.avviso]));
   assert.deepEqual(avvisi, { [aa]: 'destinatario_cambiato', [bb]: 'babbo_nuovo' });
   assert.equal((await (await io(g.token)).json()).fase, 'gioco');
+});
+
+test('due ingressi tardivi insieme: entrano tutti e due nel giro', async () => {
+  const nomi = ['Ilaria Insieme', 'Luca Insieme'];
+  const nuovi = await Promise.all(nomi.map((n) => iscrivi(n)));
+  nuovi.forEach((n, i) => P.push({ ...n, nome: nomi[i] }));
+  const m = mappa();
+  controllaValida(m);
+  for (const n of nuovi) assert.ok(m.has(n.id));
 });
 
 test('rifai: 409 senza conferma, con rifai:true rifà tutto e cancella chat, indizi, ipotesi e "preso"', async () => {
@@ -201,10 +222,29 @@ test('rifai: 409 senza conferma, con rifai:true rifà tutto e cancella chat, ind
   assert.equal(r.status, 200);
   assert.equal(await r.text(), OK);
   for (const t of ['messaggi', 'indizi', 'ipotesi', 'desideri WHERE preso = 1']) assert.equal(conta(t), 0, t);
+  assert.deepEqual([...new Set(sql('SELECT avviso FROM persone').map((r) => r.avviso))], ['tutti_e_due']);
   controllaValida(mappa());
   assert.equal(impostazione('fase'), 'gioco');
   assert.equal(impostazione('iscrizioni_aperte'), '0');
   const testo = await (await adm('')).text();
   assert.deepEqual(JSON.parse(testo).contatori, { conIndizi: 0, conMessaggi: 0, conIpotesi: 0 });
   for (const k of ['Elfo ', 'abbinamenti', 'destinatario']) assert.ok(!testo.includes(k), k);
+});
+
+test('ritiro: possibile fino a ipotesi_chiuse, 409 in rivelazione e finito', async () => {
+  const [a, b] = P.map((p) => p.id);
+  try {
+    for (const fase of ['rivelazione', 'finito']) {
+      sql("UPDATE impostazioni SET valore = ? WHERE chiave = 'fase'", fase);
+      const r = await adm('/persone/' + a, 'DELETE');
+      assert.equal(r.status, 409, fase);
+      assert.equal(await r.text(), JSON.stringify({ errore: 'Troppo tardi' }));
+    }
+    sql("UPDATE impostazioni SET valore = 'ipotesi_chiuse' WHERE chiave = 'fase'");
+    assert.equal(await (await adm('/persone/' + b, 'DELETE')).text(), OK);
+    assert.equal(conta('persone WHERE id = ?', b), 0);
+    controllaValida(mappa());
+  } finally {
+    sql("UPDATE impostazioni SET valore = 'gioco' WHERE chiave = 'fase'");
+  }
 });

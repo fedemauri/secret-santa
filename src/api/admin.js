@@ -1,6 +1,6 @@
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
-import { impostazione, statoAbbinamenti, applicaAbbinamenti } from '../db.js';
+import { impostazione, statoAbbinamenti, applicaAbbinamenti, StatoCambiato } from '../db.js';
 import { estrai, rimuovi, inserisci } from '../estrazione.js';
 import { adesso, giornoRoma } from '../tempo.js';
 
@@ -47,19 +47,18 @@ export async function aperteIscrizioni(request, env) {
 
 export async function togliPersona(request, env, m) {
   await richiediAdmin(request, env);
-  const id = Number(m[1]);
-  if (!(await env.DB.prepare('SELECT 1 FROM persone WHERE id = ?').bind(id).first())) throw new Errore(404, 'Non trovato');
-  if (!['iscrizioni', 'gioco'].includes(await impostazione(env, 'fase'))) throw new Errore(409, 'Troppo tardi');
-  await ritira(env, id);
+  await ritira(env, Number(m[1]));
   return json({ ok: true });
 }
 
-// Prima dell'estrazione la mappa è vuota e resta vuota: serve a tutte e due le fasi.
+// Prima dell'estrazione la mappa è vuota e resta vuota: serve a tutte le fasi fino alla rivelazione.
 export async function ritira(env, id) {
-  const { mappa, esclusi, elfi } = await statoAbbinamenti(env);
-  const dopo = mappa.has(id) ? rimuovi(mappa, id, esclusi) : mappa; // senza abbinamento: ingresso tardivo fallito a metà
+  const stato = await statoAbbinamenti(env);
+  if (!stato.persone.includes(id)) throw new Errore(404, 'Non trovato');
+  if (['rivelazione', 'finito'].includes(stato.fase)) throw new Errore(409, 'Troppo tardi'); // l'ordine della rivelazione è già fatto
+  const dopo = stato.mappa.has(id) ? rimuovi(stato.mappa, id, stato.esclusi) : stato.mappa; // senza abbinamento: ingresso tardivo fallito a metà
   const q = (sql) => env.DB.prepare(sql).bind(id, id);
-  await applicaAbbinamenti(env, mappa, dopo, elfi, [
+  await applicaAbbinamenti(env, stato, dopo, [
     env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(id),
     env.DB.prepare('DELETE FROM desideri WHERE persona = ?').bind(id),
     q('DELETE FROM esclusioni WHERE a = ? OR b = ?'),
@@ -69,9 +68,17 @@ export async function ritira(env, id) {
   ]);
 }
 
+// Riprova se un altro cambio è arrivato tra la lettura e la scrittura; chi è già nel giro (estrazione arrivata dopo l'iscrizione) resta com'è.
 export async function inserisciTardivo(env, id) {
-  const { mappa, esclusi, elfi } = await statoAbbinamenti(env);
-  await applicaAbbinamenti(env, mappa, inserisci(mappa, id, esclusi), elfi);
+  for (let volta = 1; ; volta++) {
+    const stato = await statoAbbinamenti(env);
+    if (stato.mappa.has(id)) return;
+    try {
+      return await applicaAbbinamenti(env, stato, inserisci(stato.mappa, id, stato.esclusi));
+    } catch (e) {
+      if (!(e instanceof StatoCambiato) || volta === 3) throw e;
+    }
+  }
 }
 
 export async function salvaEsclusioni(request, env) {
@@ -89,17 +96,16 @@ export async function salvaEsclusioni(request, env) {
 export async function estrazione(request, env) {
   await richiediAdmin(request, env);
   const { rifai } = await leggiJson(request);
-  const fase = await impostazione(env, 'fase');
-  if (fase !== 'iscrizioni' && !(fase === 'gioco' && rifai === true)) throw new Errore(409, 'Estrazione già fatta');
-  const [{ mappa, esclusi }, persone] = await Promise.all([
-    statoAbbinamenti(env), env.DB.prepare('SELECT id FROM persone').all()]);
-  const dopo = estrai(persone.results.map((r) => r.id), esclusi);
+  const stato = await statoAbbinamenti(env);
+  if (stato.fase !== 'iscrizioni' && !(stato.fase === 'gioco' && rifai === true)) throw new Errore(409, 'Estrazione già fatta');
+  const dopo = estrai(stato.persone, stato.esclusi);
   const s = (sql) => env.DB.prepare(sql);
   const imposta = (k, v) => s('INSERT OR REPLACE INTO impostazioni (chiave, valore) VALUES (?, ?)').bind(k, v);
-  const daCapo = fase === 'gioco' ? ['DELETE FROM messaggi', 'DELETE FROM indizi', 'DELETE FROM ipotesi',
-    'UPDATE desideri SET preso = 0', 'UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0'].map(s) : [];
-  // rifare = elfi nuovi per tutti
-  await applicaAbbinamenti(env, mappa, dopo, new Map(), [...daCapo,
+  // rifare: si cancella tutto e tutti hanno Babbo, destinatario ed elfo nuovi
+  const daCapo = stato.fase === 'gioco' ? ['DELETE FROM messaggi', 'DELETE FROM indizi', 'DELETE FROM ipotesi',
+    'UPDATE desideri SET preso = 0',
+    "UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0, avviso = 'tutti_e_due'"].map(s) : [];
+  await applicaAbbinamenti(env, { ...stato, elfi: new Map() }, dopo, [...daCapo,
     imposta('fase', 'gioco'), imposta('iscrizioni_aperte', '0'), imposta('data_estrazione', giornoRoma(adesso(request, env)))]);
   return json({ ok: true });
 }
