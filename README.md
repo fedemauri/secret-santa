@@ -24,6 +24,8 @@ Nel pannello non c'è mai chi ha pescato chi: solo nomi e contatori.
 4. Se la pagina si chiude o si ricarica, si riprende dal pannello (*Riprendi la rivelazione*): torna sulla persona a
    cui eravate, col Babbo ancora coperto. Un doppio tocco non salta nessuno.
 
+Per vedere gli errori mentre succedono: `wrangler tail secret-santa`.
+
 Durante la rivelazione le pagine personali dicono solo «guarda la TV»: il proprio Babbo compare lì dopo l'ultima
 persona, con la classifica.
 

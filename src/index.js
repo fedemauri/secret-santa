@@ -71,7 +71,7 @@ export default {
       r = await instrada(request, env);
     } catch (e) {
       r = e instanceof Errore ? errore(e.stato, e.message)
-        : e instanceof ErroreEstrazione ? errore(422, e.message) : errore(500, 'Errore interno');
+        : e instanceof ErroreEstrazione ? errore(422, e.message) : (console.error(e), errore(500, 'Errore interno'));
     }
     const h = new Headers(r.headers);
     h.set('Referrer-Policy', 'no-referrer');
