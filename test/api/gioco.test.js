@@ -22,7 +22,7 @@ test('setup: gruppo vuoto, 4 persone con desideri, estrazione', async () => {
   sql("UPDATE impostazioni SET valore = '1' WHERE chiave = 'iscrizioni_aperte'");
   for (const nome of ['Giulia Alfa', 'Marco Beta', 'Sara Gamma', 'Luca Delta']) P.push({ ...(await iscrivi(nome)), nome });
   for (const p of P) assert.equal((await post(p, '/api/desideri', { testo: 'regalo di ' + p.nome })).status, 201);
-  const r = await fetch(BASE + '/api/admin/estrazione', { method: 'POST', headers: { 'X-Admin': 'admin-prova' }, body: '{}' });
+  const r = await fetch(BASE + '/api/admin/estrazione', { method: 'POST', headers: { 'X-Admin': 'admin-prova', 'X-Ora-Finta': '2026-12-10T10:00:00Z' }, body: '{}' });
   assert.equal(r.status, 200);
   assigna([[0, 1], [1, 2], [2, 3], [3, 0]]); // ciclo fisso: i controlli di anonimato girano sempre
 });
@@ -50,7 +50,7 @@ test('il corpo di /api/io non contiene mai il nome del Babbo, per nessuno', asyn
     assert.deepEqual(Object.keys(j.babbo).sort(), ['chat', 'elfo', 'indizi', 'ipotesi', 'nonLetti']);
     assert.equal(j.destinatario.nome, per(destDi.get(x.id)).nome);
     assert.ok(j.iscritti.every((i) => i.id !== x.id) && j.iscritti.length === 3);
-    assert.ok(j.indiziMiei.length > 0 && j.indiziMiei.every((i) => i.testo === null)); // il resto in indizi.test.js
+    assert.ok(j.indiziMiei.length === 11 && j.indiziMiei.every((i) => i.testo === null)); // il resto in indizi.test.js
     assert.deepEqual(j.babbo.indizi, []);
     assert.ok(j.mioElfo && j.babbo.elfo);
   }
