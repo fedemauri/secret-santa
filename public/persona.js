@@ -7,7 +7,7 @@ vestiPagina();
 function mostra({ io, fase, regole, desideri, avviso }) {
   main.removeAttribute('aria-busy');
   $('#ciao').textContent = 'Ciao ' + io.nome.split(' ')[0];
-  document.title = 'Babbo segreto · ' + io.nome;
+  document.title = 'Secret Santa · ' + io.nome;
   if (avviso) { $('#avviso-testo').textContent = avviso; $('#avviso').hidden = false; }
   if (fase !== 'iscrizioni') {
     $('#t-attesa').textContent = 'L\'estrazione è fatta';

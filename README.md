@@ -1,4 +1,4 @@
-# Babbo segreto
+# Secret Santa
 
 Il Secret Santa degli amici, Natale 2026: un Cloudflare Worker con un database D1, pagine in HTML e JavaScript
 semplice, senza build e senza dipendenze npm.
@@ -66,7 +66,7 @@ A ogni rilascio, prima la prova e poi la produzione:
 ```bash
 npm test && npm run prova
 wrangler deploy --env prova
-node scripts/finti.mjs https://babbo-segreto-prova.<account>.workers.dev <codice-prova> 10
+node scripts/finti.mjs https://secret-santa-prova.<account>.workers.dev <codice-prova> 10
 wrangler deploy
 ```
 
