@@ -1,0 +1,49 @@
+import { json, errore, Errore } from './http.js';
+
+// [metodo, RegExp, handler(request, env, match)]: i Task successivi aggiungono le rotte /api/*
+const rotte = [];
+
+const PAGINE = [
+  [/^\/p\/[^/]+$/, '/persona.html'],
+  [/^\/admin\/[^/]+$/, '/admin.html'],
+  [/^\/admin\/[^/]+\/rivela$/, '/rivela.html'],
+];
+
+async function instrada(request, env) {
+  const url = new URL(request.url);
+  const { pathname } = url;
+
+  if (pathname.startsWith('/api/')) {
+    for (const [metodo, re, handler] of rotte) {
+      const m = request.method === metodo && pathname.match(re);
+      if (m) return await handler(request, env, m);
+    }
+    return errore(404, 'Non trovato');
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') return errore(404, 'Non trovato');
+
+  let pagina = null;
+  if (env.CODICE_GRUPPO && pathname === '/' + env.CODICE_GRUPPO) pagina = '/gruppo.html';
+  else if (pathname === '/stile.css' || /^\/[\w-]+\.js$/.test(pathname)) pagina = pathname;
+  else for (const [re, file] of PAGINE) if (re.test(pathname)) pagina = file;
+
+  if (!pagina) return errore(404, 'Non trovato');
+  return env.ASSETS.fetch(new Request(new URL(pagina, url), request));
+}
+
+export default {
+  async fetch(request, env) {
+    let r;
+    try {
+      r = await instrada(request, env);
+    } catch (e) {
+      r = e instanceof Errore ? errore(e.stato, e.message) : errore(500, 'Errore interno');
+    }
+    const h = new Headers(r.headers);
+    h.set('Referrer-Policy', 'no-referrer');
+    h.set('X-Robots-Tag', 'noindex, nofollow');
+    if (new URL(request.url).pathname.startsWith('/api/')) h.set('Cache-Control', 'no-store');
+    return new Response(r.body, { status: r.status, headers: h });
+  },
+};

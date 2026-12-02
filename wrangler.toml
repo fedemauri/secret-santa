@@ -1,0 +1,23 @@
+name = "babbo-segreto"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+preview_urls = false
+
+[assets]
+directory = "public"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none" # serviamo gruppo.html ecc. con il nome esatto, senza redirect
+
+[[d1_databases]]
+binding = "DB"
+database_name = "babbo-segreto"
+database_id = "00000000-0000-0000-0000-000000000000" # segnaposto: lo compila il Task 5
+
+[env.prova]
+vars = { CONSENTI_ORA_FINTA = "1" }
+
+[[env.prova.d1_databases]]
+binding = "DB"
+database_name = "babbo-segreto-prova"
+database_id = "00000000-0000-0000-0000-000000000000" # segnaposto: lo compila il Task 5

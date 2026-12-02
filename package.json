@@ -1,0 +1,9 @@
+{
+  "name": "babbo-segreto",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/unit/*.test.js\"",
+    "prova": "bash scripts/prova.sh"
+  }
+}

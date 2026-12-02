@@ -1,0 +1,28 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const BASE = process.env.BASE;
+
+test('pagina sconosciuta: 404 con intestazioni di riservatezza', async () => {
+  const r = await fetch(BASE + '/nulla');
+  assert.equal(r.status, 404);
+  assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(r.headers.get('x-robots-tag'), /noindex/);
+});
+
+test('pagina del gruppo col codice giusto', async () => {
+  const r = await fetch(BASE + '/gruppo-prova');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /text\/html/);
+});
+
+test('codice del gruppo sbagliato: 404', async () => {
+  assert.equal((await fetch(BASE + '/gruppo-sbagliato')).status, 404);
+});
+
+test('API sconosciuta: 404 JSON senza cache', async () => {
+  const r = await fetch(BASE + '/api/nulla');
+  assert.equal(r.status, 404);
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.ok((await r.json()).errore);
+});
