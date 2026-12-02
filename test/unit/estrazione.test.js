@@ -94,3 +94,13 @@ test('scegliElfi: 60 Babbo senza doppioni, rispetta gli usati', () => {
   const r2 = scegliElfi([1, 2, 3], usati, lcg(5));
   for (const el of r2.values()) assert.ok(!usati.has(el));
 });
+
+test('rimuovi: mappa con coppie reciproche 1<->2 e 3<->4 (nessuna esclusione), togliendo 2 -> valida su {1,3,4}', () => {
+  const m = new Map([[1, 2], [2, 1], [3, 4], [4, 3]]);
+  const controlla = (r) => {
+    assert.deepEqual([...r.keys()].sort(), [1, 3, 4]);
+    assert.ok(valida(r, new Set()));
+  };
+  controlla(rimuovi(m, 2, new Set(), lcg(7)));
+  for (let i = 0; i < 500; i++) controlla(rimuovi(m, 2, new Set(), rndSicuro));
+});
