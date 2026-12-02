@@ -104,3 +104,35 @@ test('rimuovi: mappa con coppie reciproche 1<->2 e 3<->4 (nessuna esclusione), t
   controlla(rimuovi(m, 2, new Set(), lcg(7)));
   for (let i = 0; i < 500; i++) controlla(rimuovi(m, 2, new Set(), rndSicuro));
 });
+
+const diversi = (vecchia, nuova) => [...nuova].filter(([a, b]) => vecchia.get(a) !== b).map(([a]) => a);
+
+test('rimuovi: coppia reciproca 1<->2 + ciclo di altri, togliendo 2 -> cambia solo il vecchio Babbo di 2 e un altro Babbo', () => {
+  const m = new Map([[1, 2], [2, 1]]);
+  for (let i = 3; i <= 12; i++) m.set(i, i === 12 ? 3 : i + 1);
+  for (let s = 1; s <= 200; s++) {
+    const r = rimuovi(m, 2, new Set(), s % 2 ? lcg(s) : rndSicuro);
+    assert.ok(valida(r, new Set()));
+    const c = diversi(m, r);
+    assert.ok(c.includes(1) && c.length === 2, `cambiati=${c}`);
+  }
+});
+
+test('rimuovi: coppia esclusa creata dal ritiro -> cambia al massimo un altro Babbo oltre al vecchio di X', () => {
+  const m = new Map([[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 1]]);
+  const e = escl([1, 3]);
+  for (let s = 1; s <= 200; s++) {
+    const r = rimuovi(m, 2, e, lcg(s));
+    assert.ok(valida(r, e));
+    assert.ok(diversi(m, r).filter((a) => a !== 1).length <= 1);
+  }
+});
+
+test('rimuovi: ritiro che lascia 1 persona -> ErroreEstrazione', () => {
+  assert.throws(() => rimuovi(new Map([[1, 2], [2, 1]]), 2, new Set(), lcg(1)), ErroreEstrazione);
+});
+
+test('rimuovi: x non presente -> errore; ErroreEstrazione ha name proprio', () => {
+  assert.throws(() => rimuovi(new Map([[1, 2], [2, 1]]), 9, new Set(), lcg(1)));
+  assert.equal(new ErroreEstrazione('x').name, 'ErroreEstrazione');
+});

@@ -1,7 +1,7 @@
 import { ELFI } from './elfi.js';
 
 // Logica pura dell'estrazione: nessun I/O, gira uguale in Node e nei Workers.
-export class ErroreEstrazione extends Error {}
+export class ErroreEstrazione extends Error { name = 'ErroreEstrazione'; }
 
 export function rndSicuro(n) {
   const max = Math.floor(2 ** 32 / n) * n; // scarto per evitare la distorsione del modulo
@@ -33,17 +33,23 @@ export function estrai(ids, esclusi, rnd = rndSicuro) {
 
 export function rimuovi(mappa, x, esclusi, rnd = rndSicuro) {
   const m = new Map(mappa);
+  if (!m.has(x)) throw new Error(`rimuovi: ${x} non è nella mappa`);
   const dx = m.get(x);
   m.delete(x);
   for (const [a, b] of m) if (b === x) m.set(a, dx);
   if (m.size >= 2 && valida(m, esclusi)) return m;
   const k = [...m.keys()];
-  for (let t = 0; t < 1000 && k.length >= 2; t++) {
-    const a = k[rnd(k.length)], b = k[rnd(k.length)];
-    if (a === b) continue;
-    const da = m.get(a), db = m.get(b);
-    m.set(a, db); m.set(b, da);
-    if (valida(m, esclusi)) return m;
+  // riparazione minima: chi ha un abbinamento rotto scambia con un solo altro Babbo, gli altri restano
+  const rotti = k.filter((a) => !ok(a, m.get(a), esclusi));
+  for (const a of rotti) {
+    const altri = k.filter((b) => b !== a);
+    for (let i = altri.length - 1; i > 0; i--) { const j = rnd(i + 1); [altri[i], altri[j]] = [altri[j], altri[i]]; }
+    for (const b of altri) {
+      const da = m.get(a), db = m.get(b);
+      m.set(a, db); m.set(b, da);
+      if (valida(m, esclusi)) return m;
+      m.set(a, da); m.set(b, db);
+    }
   }
   return estrai(k, esclusi, rnd);
 }
