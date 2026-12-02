@@ -1,7 +1,7 @@
 import { errore, Errore } from './http.js';
 import { leggiGruppo, iscrivi } from './api/gruppo.js';
 import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto, segnaPreso, scriviMessaggio, segnaLetto, scriviIndizio, salvaIpotesi } from './api/persona.js';
-import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink, salvaEsclusioni, estrazione,
+import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink, salvaEsclusioni, estrazione, annullaEstrazione,
   chiudiIpotesi, avviaRivelazione, avantiRivelazione, leggiRivelazione } from './api/admin.js';
 import { ErroreEstrazione } from './estrazione.js';
 
@@ -25,6 +25,7 @@ const rotte = [
   ['POST', /^\/api\/admin\/persone\/(\d+)\/link$/, nuovoLink],
   ['PUT', /^\/api\/admin\/esclusioni$/, salvaEsclusioni],
   ['POST', /^\/api\/admin\/estrazione$/, estrazione],
+  ['POST', /^\/api\/admin\/estrazione\/annulla$/, annullaEstrazione],
   ['POST', /^\/api\/admin\/ipotesi\/chiudi$/, chiudiIpotesi],
   ['POST', /^\/api\/admin\/rivelazione\/avvia$/, avviaRivelazione],
   ['POST', /^\/api\/admin\/rivelazione\/avanti$/, avantiRivelazione],

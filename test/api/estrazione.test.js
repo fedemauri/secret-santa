@@ -249,3 +249,50 @@ test('ritiro in un ciclo 1→2→3→4→1: il puntatore di 1 verso il suo Babbo
   sql("INSERT INTO messaggi (babbo, destinatario, da_babbo, testo, creato) VALUES (?, ?, 0, 'ciao', 't')", c1, nuovo);
   assert.equal((await (await io(tok)).json()).destinatario.nonLetti, 1);
 });
+
+test('annulla l\'estrazione: 403/409 dove non va, poi tutto torna alle iscrizioni e si rifà con un nuovo iscritto', async () => {
+  const annulla = (h) => adm('/estrazione/annulla', 'POST', {}, h);
+  assert.equal((await annulla({ 'X-Admin': 'sbagliato' })).status, 403);
+  assert.equal(impostazione('fase'), 'gioco');
+  assert.equal(conta('abbinamenti') > 0, true);
+  try {
+    sql("UPDATE impostazioni SET valore = 'ipotesi_chiuse' WHERE chiave = 'fase'");
+    assert.equal((await annulla()).status, 409);
+  } finally {
+    sql("UPDATE impostazioni SET valore = 'gioco' WHERE chiave = 'fase'");
+  }
+  const [a, b] = sql('SELECT babbo, destinatario FROM abbinamenti LIMIT 1').map((r) => [r.babbo, r.destinatario])[0];
+  sql("INSERT INTO messaggi (babbo, destinatario, da_babbo, testo, creato) VALUES (?, ?, 1, 'ciao', 't')", a, b);
+  sql("INSERT INTO indizi VALUES (?, ?, '2026-12-12', 'indizio')", a, b);
+  sql('INSERT OR REPLACE INTO ipotesi VALUES (?, ?)', b, a);
+  sql("INSERT INTO desideri (persona, testo, preso) VALUES (?, 'sciarpa', 1)", b);
+  sql('UPDATE persone SET letto_da_babbo = 5, letto_da_dest = 5');
+  const iscritti = conta('persone'), desideri = conta('desideri'), esclusioni = conta('esclusioni');
+
+  const r = await annulla();
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), OK);
+  assert.equal(impostazione('fase'), 'iscrizioni');
+  assert.equal(impostazione('iscrizioni_aperte'), '1');
+  assert.equal(impostazione('data_estrazione'), undefined);
+  for (const t of ['abbinamenti', 'messaggi', 'indizi', 'ipotesi', 'desideri WHERE preso = 1', 'persone WHERE letto_da_babbo <> 0 OR letto_da_dest <> 0'])
+    assert.equal(conta(t), 0, t);
+  assert.equal(conta('persone WHERE avviso = \'estrazione_annullata\''), iscritti);
+  assert.equal(conta('persone'), iscritti);
+  assert.equal(conta('desideri'), desideri);
+  assert.equal(conta('esclusioni'), esclusioni);
+  assert.equal((await annulla()).status, 409); // ormai in iscrizioni
+  const testo = await (await adm('')).text();
+  assert.equal(JSON.parse(testo).fase, 'iscrizioni');
+  for (const k of ['Elfo ', 'abbinamenti', 'destinatario']) assert.ok(!testo.includes(k), k);
+  for (const p of P.filter((p) => sql('SELECT 1 FROM persone WHERE id = ?', p.id).length))
+    assert.equal((await (await io(p.token)).json()).avviso, 'estrazione_annullata');
+
+  const nuova = await iscrivi('Nuova Persona');
+  P.push({ ...nuova, nome: 'Nuova Persona' });
+  assert.equal(await (await adm('/estrazione', 'POST', {})).text(), OK);
+  assert.equal(impostazione('fase'), 'gioco');
+  controllaValida(mappa());
+  assert.ok(mappa().has(nuova.id));
+  assert.equal(mappa().size, iscritti + 1);
+});

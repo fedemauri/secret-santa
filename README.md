@@ -15,7 +15,9 @@ semplice, senza build e senza dipendenze npm.
 Nel pannello non c'è mai chi ha pescato chi: solo nomi e contatori.
 
 Dopo l'estrazione non si iscrive più nessuno (403, e il pannello non offre di riaprire le iscrizioni): per aggiungere
-qualcuno serve rifare l'estrazione da capo.
+qualcuno: **Annulla l'estrazione** nel pannello (solo a gioco aperto, doppia conferma) → la persona nuova si iscrive
+col link del gruppo → **Fai l'estrazione** di nuovo. L'annullamento cancella abbinamenti, chat, indizi, ipotesi e
+«già preso»; restano iscritti, liste dei desideri ed esclusioni, e tutti trovano un avviso sulla loro pagina.
 
 ## La sera dello scambio (22/12)
 

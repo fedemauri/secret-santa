@@ -26,7 +26,7 @@ async function carica() {
   const b = $('#cambia-iscr');
   b.hidden = fase !== 'iscrizioni';
   $('#stato-aiuto').textContent = fase !== 'iscrizioni'
-    ? "Dopo l'estrazione non si iscrive più nessuno: per aggiungere qualcuno serve rifare l'estrazione da capo."
+    ? "Dopo l'estrazione non si iscrive più nessuno: per aggiungere qualcuno usa «Annulla l'estrazione», fallo iscrivere e rifai l'estrazione."
     : !iscrizioniAperte ? 'Nessuno può iscriversi finché non le riapri.' : 'Chi ha il link del gruppo può iscriversi.';
   b.textContent = iscrizioniAperte ? 'Chiudi le iscrizioni' : 'Riapri le iscrizioni';
   b.onclick = async () => {
@@ -139,6 +139,16 @@ $('#rifai').onclick = async () => {
   if (!(await chiedi(conferma, 'Rifare l\'estrazione da capo? Tutti ricevono un destinatario, un Babbo e un nome da elfo nuovi.', 'Sì, da capo'))) return;
   if (!(await chiedi(conferma, 'Si perdono tutte le chat, tutti gli indizi, le ipotesi e le spunte «già preso». Non si torna indietro.', 'Rifai l\'estrazione'))) return;
   await estrai({ rifai: true }, $('#rifai'), $('#rifai-err'), 'Estrazione non rifatta');
+};
+$('#annulla').onclick = async () => {
+  if (!(await chiedi(conferma, 'Annullare l\'estrazione per far entrare qualcuno? Si torna alle iscrizioni e poi si rifà l\'estrazione da capo.', 'Sì, continua'))) return;
+  if (!(await chiedi(conferma, 'Si perdono gli abbinamenti, tutte le chat, gli indizi, le ipotesi e le spunte «già preso». Restano gli iscritti, le liste dei desideri e le esclusioni. Non si torna indietro.', 'Annulla l\'estrazione'))) return;
+  const btn = $('#annulla');
+  btn.disabled = true;
+  const x = await api('/api/admin/estrazione/annulla', { metodo: 'POST', corpo: {}, h: H });
+  btn.disabled = false;
+  $('#annulla-err').textContent = x.stato === 200 ? '' : msgErrore(x, 'Estrazione non annullata');
+  if (x.stato !== 0) carica();
 };
 async function estrai(corpo, btn, err, prima) {
   btn.disabled = true;

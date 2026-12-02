@@ -12,9 +12,12 @@ const AVVISI = {
   destinatario_cambiato: 'Il tuo destinatario è cambiato: qui sotto trovi a chi fai il regalo adesso.',
   babbo_nuovo: 'Hai un Babbo nuovo, con un nome da elfo nuovo: la chat di prima non c\'è più.',
   tutti_e_due: 'Sono cambiati il tuo destinatario e il tuo Babbo: chat e indizi di prima non ci sono più.',
+  estrazione_annullata: 'L\'estrazione è stata annullata per far entrare qualcun altro: tra poco si rifà. Chat e indizi ripartono da zero.',
 };
+const AVVISO_RIFATTA = 'L\'estrazione è stata rifatta per far entrare qualcun altro: chat e indizi ripartono da zero.';
 
 let pronta = false;
+const TITOLO_ATTESA = $('#t-attesa').textContent, TESTO_ATTESA = $('#attesa-testo').textContent;
 
 function mostra(d) {
   const { io, fase, regole, desideri, avviso, destinatario } = d;
@@ -29,9 +32,15 @@ function mostra(d) {
   }
   if (cambiato('quando', regole.quando)) conto(regole.quando);
   mostraRegole($('#regole'), regole);
-  $('#avviso-testo').textContent = AVVISI[avviso] ?? 'Qualcosa è cambiato nel gioco: dai un\'occhiata qui sotto.';
+  $('#avviso-testo').textContent = (avviso === 'estrazione_annullata' && destinatario ? AVVISO_RIFATTA : AVVISI[avviso]) ?? 'Qualcosa è cambiato nel gioco: dai un\'occhiata qui sotto.';
   $('#avviso').hidden = !avviso;
   $('#attesa').hidden = !!destinatario;
+  if (!destinatario) { // anche dopo un'estrazione annullata: niente chat e coppie di prima, la scoperta si rifà
+    delete firme.coppie; scopertaPer = null;
+    $('#t-attesa').textContent = TITOLO_ATTESA; $('#attesa-testo').textContent = TESTO_ATTESA;
+  }
+  // la scoperta ricordata riguardava l'estrazione di prima: dopo un'annullata si rivede
+  if (avviso === 'estrazione_annullata') try { localStorage.removeItem('ss-scoperta-' + io.id); } catch {}
   if (!destinatario && fase !== 'iscrizioni') {
     $('#t-attesa').textContent = 'L\'estrazione è fatta';
     $('#attesa-testo').textContent = 'Il tuo posto nel giro non è ancora pronto. Se resta così, scrivi a chi organizza.';

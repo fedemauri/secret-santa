@@ -1,6 +1,6 @@
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
-import { impostazione, statoAbbinamenti, applicaAbbinamenti, statoFinale } from '../db.js';
+import { impostazione, statoAbbinamenti, applicaAbbinamenti, statoFinale, guardia, StatoCambiato } from '../db.js';
 import { estrai, rimuovi, rndSicuro } from '../estrazione.js';
 import { adesso, giornoRoma } from '../tempo.js';
 
@@ -99,6 +99,28 @@ export async function estrazione(request, env) {
   await applicaAbbinamenti(env, stato, dopo, [...daCapo,
     imposta('fase', 'gioco'), imposta('iscrizioni_aperte', '0'), imposta('data_estrazione', giornoRoma(adesso(request, env)))],
   true); // estrazione e rifai: nessuno tiene l'elfo
+  return json({ ok: true });
+}
+
+// Torna alle iscrizioni per far entrare qualcuno: si perde il gioco, restano iscritti, desideri ed esclusioni.
+export async function annullaEstrazione(request, env) {
+  await richiediAdmin(request, env);
+  await leggiJson(request);
+  const stato = await statoAbbinamenti(env);
+  if (stato.fase !== 'gioco') throw new Errore(409, 'Non adesso');
+  const s = (sql, ...v) => env.DB.prepare(sql).bind(...v);
+  const [g, v] = guardia(stato);
+  try {
+    await env.DB.batch([s(g, ...v), s('DELETE FROM abbinamenti'), s('DELETE FROM messaggi'), s('DELETE FROM indizi'), s('DELETE FROM ipotesi'),
+      s('UPDATE desideri SET preso = 0'),
+      s("UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0, avviso = 'estrazione_annullata'"),
+      s("DELETE FROM impostazioni WHERE chiave = 'data_estrazione'"),
+      s("UPDATE impostazioni SET valore = 'iscrizioni' WHERE chiave = 'fase'"),
+      s("UPDATE impostazioni SET valore = '1' WHERE chiave = 'iscrizioni_aperte'")]);
+  } catch (e) {
+    if (/CHECK constraint failed: a < b/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
+    throw e;
+  }
   return json({ ok: true });
 }
 
