@@ -29,9 +29,9 @@ function mostra(d) {
     $('#colonne').hidden = false;
     desideri.forEach((x) => riga(x));
     vuota();
-    conto(regole.quando);
     pronta = true;
   }
+  if (cambiato('quando', regole.quando)) conto(regole.quando);
   mostraRegole($('#regole'), regole);
   $('#avviso-testo').textContent = AVVISI[avviso] ?? 'Qualcosa è cambiato nel gioco: dai un\'occhiata qui sotto.';
   $('#avviso').hidden = !avviso;
@@ -41,11 +41,15 @@ function mostra(d) {
     $('#attesa-testo').textContent = 'Il tuo posto nel giro non è ancora pronto. Se resta così, scrivi a chi organizza.';
   }
   $('#gioco').hidden = $('#sono').hidden = !destinatario;
-  if (destinatario) gioco(d);
+  if (destinatario) gioco(d, avviso);
 }
 
 /* ===== Dopo l'estrazione ===== */
-function gioco({ io, destinatario: de, babbo, mioElfo, indiziMiei }) {
+function gioco({ io, destinatario: de, babbo, mioElfo, indiziMiei }, avviso) {
+  // dopo un ritiro o un'estrazione rifatta gli id dei messaggi possono ripartire da capo: le chat si ridisegnano intere
+  if (cambiato('coppie', [avviso, mioElfo, babbo.elfo])) {
+    for (const v of VERSI) { Object.assign(chat[v], { lista: [], primo: true }); $(`.chat[data-verso=${v}] .messaggi`).replaceChildren(); }
+  }
   $$('#mio-elfo, [data-mio-elfo]').forEach((b) => { b.textContent = mioElfo; });
   $('#dest-nome').textContent = de.nome;
   $$('[data-nome-dest]').forEach((s) => { s.textContent = nome1(de.nome); });
@@ -165,11 +169,14 @@ $$('.messaggi').forEach((ul) => vista.observe(ul));
 function leggi(verso) {
   const st = chat[verso];
   clearTimeout(st.timer);
-  if (!st.inVista || document.visibilityState !== 'visible' || !st.nonLetti) return;
+  if (!st.inVista || document.visibilityState !== 'visible' || !st.nonLetti || dlg.open) return; // non dietro la scoperta
   st.timer = setTimeout(async () => {
     const x = await api('/api/letto', { metodo: 'POST', corpo: { verso, id: st.lista.at(-1).id }, h: H });
     if (x.stato === 401) return stop(401);
-    if (x.stato === 204) { st.nonLetti = 0; pallini(); }
+    if (x.stato === 204) {
+      st.nonLetti = 0; pallini();
+      $$(`.chat[data-verso=${verso}] .da-leggere`).forEach((m) => m.classList.remove('da-leggere'));
+    }
   }, 1500);
 }
 
@@ -214,8 +221,13 @@ function indiziBabbo(usciti, futuri) {
 // quelli da scrivere per il destinatario, uno per giorno
 function indiziPerDest(lista, dest) {
   if (!cambiato('miei', [dest, lista.map((i) => [i.giorno, i.sbloccato])])) return;
-  const ul = $('#indizi-miei');
+  const ul = $('#indizi-miei'), fuoco = document.activeElement?.id;
+  // testo scritto e non salvato: resta, se il destinatario è lo stesso
+  const bozze = ul.dataset.dest === dest ? new Map($$('textarea', ul).filter((t) => t.value !== t.dataset.salvato).map((t) => [t.id, t.value])) : new Map();
+  ul.dataset.dest = dest;
   ul.replaceChildren(...lista.map(rigaIndizio));
+  $$('textarea', ul).forEach((t) => { if (bozze.has(t.id)) t.value = bozze.get(t.id); });
+  if (fuoco && bozze.has(fuoco)) document.getElementById(fuoco)?.focus({ preventScroll: true });
   const primo = $('textarea', ul);
   if (primo) primo.placeholder = 'Per esempio: ho una passione per i formaggi';
   if (!lista.length) ul.append(el('li', 'uscito', 'I giorni degli indizi sono finiti: l\'ultimo era il 21/12.'));
@@ -230,7 +242,7 @@ function rigaIndizio(i) {
   const f = el('form'); f.noValidate = true;
   const id = 'ind-' + i.giorno;
   const lab = el('label', '', giornoLungo(i.giorno)); lab.htmlFor = id;
-  const ta = el('textarea', 'ingresso px'); ta.id = id; ta.maxLength = 280; ta.rows = 2; ta.value = i.testo ?? '';
+  const ta = el('textarea', 'ingresso px'); ta.id = id; ta.maxLength = 280; ta.rows = 2; ta.value = ta.dataset.salvato = i.testo ?? '';
   const fila = el('div', 'riga-salva'), btn = el('button', 'btn verde piccolo px', 'Salva'), err = el('p', 'errore');
   err.setAttribute('role', 'alert');
   fila.append(btn, err);
@@ -249,6 +261,7 @@ function rigaIndizio(i) {
       return;
     }
     err.textContent = '';
+    ta.dataset.salvato = ta.value = testo;
     btn.textContent = testo ? 'Salvato!' : 'Tolto';
     $('#annuncio').textContent = testo ? 'Indizio salvato' : 'Indizio tolto';
     setTimeout(() => { btn.textContent = 'Salva'; $('#annuncio').textContent = ''; }, 1800);
@@ -292,7 +305,7 @@ $('#apri-regalo').onclick = () => {
     apri(); rivela.classList.add('cuci');
   });
 };
-dlg.addEventListener('close', () => { timer.forEach(clearTimeout); timer = []; });
+dlg.addEventListener('close', () => { timer.forEach(clearTimeout); timer = []; VERSI.forEach(leggi); });
 
 // esplosione a 8 bit: quadratini che saltano a scatti, dentro il dialogo (sta sopra a tutto)
 function esplosione(dove, n = 56) {
@@ -370,16 +383,19 @@ $('#avviso-ok').onclick = async () => {
 $('#home').onclick = () => $('#dlg-home').showModal();
 
 /* ===== Conto alla rovescia allo scambio ===== */
+const CIFRE = [...$('#conto').children].map((n) => n.cloneNode(true)); // per riarmare il conto dopo la festa
+let tConto;
 function conto(quando) {
-  const fine = istanteRoma(quando);
+  clearInterval(tConto);
+  const box = $('#conto'), fine = istanteRoma(quando);
+  box.hidden = !fine;
   if (!fine) return;
-  const box = $('#conto');
+  box.replaceChildren(...CIFRE.map((n) => n.cloneNode(true)));
   $('#conto-titolo').textContent = `Allo scambio di ${quandoLeggibile(quando).toLowerCase()}, mancano`;
-  box.hidden = false;
   const tic = () => {
     const ms = fine - Date.now();
     if (ms <= 0) {
-      clearInterval(t);
+      clearInterval(tConto);
       box.replaceChildren(el('p', 'festa', 'È il momento dello scambio!'));
       return;
     }
@@ -391,7 +407,7 @@ function conto(quando) {
       n.classList.remove('scatta'); void n.offsetWidth; n.classList.add('scatta');
     });
   };
-  const t = setInterval(tic, 1000);
+  tConto = setInterval(tic, 1000);
   tic();
 }
 
