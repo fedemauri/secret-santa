@@ -194,6 +194,7 @@ body.verde .testata h1{text-shadow:4px 4px 0 var(--verde-scuro)}
 .casella.chiusa{background:var(--maglia-verde,none) 0 0/10px 10px,var(--verde);color:var(--panna);--b:var(--verde-scuro)}
 .casella.chiusa .num,.casella.chiusa .data{text-shadow:2px 2px 0 var(--verde-scuro)}
 .casella:disabled{cursor:default}
+.casella.vuota{opacity:.5;cursor:default}
 .casella.scelta{background:var(--oro);--b:var(--rosso-scuro)}
 .casella.scelta.chiusa{color:var(--inchiostro)}
 .casella.scelta.chiusa .num,.casella.scelta.chiusa .data{text-shadow:none}

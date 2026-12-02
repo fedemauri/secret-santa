@@ -1,5 +1,5 @@
 // Indizi: quelli usciti del proprio Babbo e quelli da scrivere per il destinatario.
-import { $, $$, el, api, NIENTE_RETE } from '/comune.js';
+import { $, el, api, NIENTE_RETE } from '/comune.js';
 import { H, stop, cambiato, chiediAggiornamento } from '/sessione.js';
 
 const giornoBreve = (g) => `${g.slice(8, 10)}/${g.slice(5, 7)}`;
@@ -21,25 +21,23 @@ function casella(n, g, segno, { sel, spenta, etichetta, clic }) {
   return li;
 }
 
-// quelli del proprio Babbo: caselle per gli indizi usciti con testo e per i giorni ancora chiusi; i giorni aperti
-// senza indizio non si mostrano (non si vede se il Babbo ne ha saltato uno)
+// quelli del proprio Babbo: tutte le caselle, come dal lato di chi li scrive; un giorno saltato resta una casella "vuoto"
 let selBabbo = null;
 export function indiziBabbo(usciti, giorni, chiusi) {
-  const ultimo = usciti.at(-1)?.giorno ?? null;
-  if (!usciti.some((u) => u.giorno === selBabbo)) selBabbo = ultimo;
+  if (!usciti.some((u) => u.giorno === selBabbo)) selBabbo = usciti.at(-1)?.giorno ?? null;
   if (!cambiato('indiziBabbo', [usciti, giorni, chiusi, selBabbo])) return;
   const ul = $('#indizi-babbo'), box = $('#testo-babbo');
   const scegli = (g) => () => { selBabbo = g; indiziBabbo(usciti, giorni, chiusi); };
-  // numeri progressivi sulle caselle mostrate: i "buchi" dei giorni saltati non si vedono
-  const tutti = [...usciti.map((u) => u.giorno), ...chiusi], nr = (g) => tutti.indexOf(g) + 1;
-  ul.replaceChildren(
-    ...usciti.map((u) => casella(nr(u.giorno), u.giorno, '🔓 aperto', { sel: u.giorno === selBabbo, etichetta: `Indizio ${nr(u.giorno)}, aperto, ${giornoLungo(u.giorno)}`, clic: scegli(u.giorno) })),
-    ...chiusi.map((g) => casella(nr(g), g, '🔒 alle 9', { spenta: true, etichetta: `Indizio ${nr(g)}, si apre ${giornoLungo(g).toLowerCase()} alle 9` })),
-  );
+  ul.replaceChildren(...giorni.map((g, k) => {
+    const n = k + 1, u = usciti.find((x) => x.giorno === g);
+    if (chiusi.includes(g)) return casella(n, g, '🔒 alle 9', { spenta: true, etichetta: `${numero(giorni, g)}, si apre ${giornoLungo(g).toLowerCase()} alle 9` });
+    if (!u) { const li = casella(n, g, 'vuoto', { etichetta: `${numero(giorni, g)}, nessun indizio` }); li.firstChild.classList.add('vuota'); return li; }
+    return casella(n, g, '🔓 aperto', { sel: g === selBabbo, etichetta: `${numero(giorni, g)}, aperto, ${giornoLungo(g)}`, clic: scegli(g) });
+  }));
   const u = usciti.find((x) => x.giorno === selBabbo);
   box.replaceChildren(...(u
-    ? [el('p', 'giorno', `Indizio ${nr(u.giorno)} · ${giornoCorto(u.giorno)}`), el('p', 'testo-indizio', u.testo)]
-    : [el('p', 'vuoto', chiusi.length ? 'Il primo indizio arriva alle 9 del suo giorno.' : 'Nessun indizio.')]));
+    ? [el('p', 'giorno', `${numero(giorni, u.giorno)} · ${giornoCorto(u.giorno)}`), el('p', 'testo-indizio', u.testo)]
+    : []));
 }
 
 // quelli da scrivere per il destinatario: la griglia e un solo editor sotto, per la casella scelta
@@ -49,17 +47,20 @@ export function indiziPerDest(lista, dest) {
   if (destMiei !== dest) { destMiei = dest; bozze.clear(); selMiei = null; }
   if (!lista.some((i) => i.giorno === selMiei)) selMiei = (lista.find((i) => !i.sbloccato) ?? lista.at(-1))?.giorno ?? null;
   if (!cambiato('miei', [dest, selMiei, lista])) return;
-  const ul = $('#indizi-miei'), box = $('#editor-miei'), fuoco = document.activeElement?.id === 'ind-testo';
+  const ul = $('#indizi-miei'), box = $('#editor-miei'), a = document.activeElement, fuoco = a?.id === 'ind-testo' ? [a.selectionStart, a.selectionEnd] : null;
   const giorni = lista.map((i) => i.giorno);
   const scegli = (g) => () => { selMiei = g; indiziPerDest(lista, dest); };
   ul.replaceChildren(...lista.map((i, k) => casella(k + 1, i.giorno,
-    i.sbloccato ? '🔓 aperto' : (bozze.get(i.giorno) ?? i.testo) ? 'scritto ✓' : 'da scrivere',
+    i.sbloccato ? '🔓 aperto' : segnoScritto(i.giorno, i.testo),
     { sel: i.giorno === selMiei, etichetta: `${numero(giorni, i.giorno)}, ${giornoLungo(i.giorno)}, ${i.sbloccato ? 'già aperto' : i.testo ? 'scritto' : 'da scrivere'}`, clic: scegli(i.giorno) })));
   const i = lista.find((x) => x.giorno === selMiei);
   if (!i) { box.replaceChildren(el('p', 'vuoto', 'Nessun indizio da scrivere: i giorni degli indizi sono passati.')); return; }
   box.replaceChildren(i.sbloccato ? apertoLetto(i, giorni) : editor(i, giorni));
-  if (fuoco) $('#ind-testo')?.focus({ preventScroll: true });
+  if (fuoco) { const t = $('#ind-testo'); t?.focus({ preventScroll: true }); t?.setSelectionRange(...fuoco); }
 }
+const segnoScritto = (g, salvato) => bozze.has(g) ? 'bozza' : salvato ? 'scritto ✓' : 'da scrivere';
+// il segno della casella scelta si aggiorna mentre si scrive o dopo il salvataggio
+const aggiornaSegno = (g, salvato) => { const s = $('#indizi-miei .casella.scelta .segno'); if (s) s.textContent = segnoScritto(g, salvato); };
 function apertoLetto(i, giorni) {
   const d = el('div');
   d.append(el('p', 'giorno', `${numero(giorni, i.giorno)} · ${giornoCorto(i.giorno)} · uscito`), el('p', 'testo-indizio', i.testo ?? 'Nessun indizio quel giorno.'));
@@ -79,6 +80,7 @@ function editor(i, giorni) {
   ta.addEventListener('input', () => {
     conta.textContent = `${ta.value.length}/280`;
     if (ta.value !== ta.dataset.salvato) bozze.set(i.giorno, ta.value); else bozze.delete(i.giorno);
+    aggiornaSegno(i.giorno, ta.dataset.salvato);
   });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -95,7 +97,7 @@ function editor(i, giorni) {
     }
     err.textContent = '';
     bozze.delete(i.giorno);
-    ta.dataset.salvato = ta.value = testo; conta.textContent = `${testo.length}/280`;
+    ta.dataset.salvato = ta.value = testo; aggiornaSegno(i.giorno, testo); conta.textContent = `${testo.length}/280`;
     btn.textContent = testo ? 'Salvato!' : 'Tolto';
     $('#annuncio').textContent = testo ? 'Indizio salvato' : 'Indizio tolto';
     setTimeout(() => { btn.textContent = 'Salva'; $('#annuncio').textContent = ''; }, 1800);
