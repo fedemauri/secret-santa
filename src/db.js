@@ -75,12 +75,13 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = 
   const nuovi = elfiPer([...dopo.keys()].filter((b) => !tenuti.has(b)), tenuti, elfi);
   const babbiPrima = new Map([...prima].map(([b, d]) => [d, b]));
   const avviso = (id, a) =>
-    p("UPDATE persone SET avviso = CASE WHEN avviso IS NULL OR avviso = 'estrazione_annullata' OR avviso = ?1 THEN ?1 ELSE 'tutti_e_due' END WHERE id = ?2", a, id);
+    p("UPDATE persone SET avviso = CASE WHEN avviso IS NULL OR avviso IN ('estrazione_annullata', 'estrazione_rifatta') OR avviso = ?1 THEN ?1 ELSE 'tutti_e_due' END WHERE id = ?2", a, id);
 
   const st = [...altre, env.DB.prepare('DELETE FROM abbinamenti')];
-  // chi non era in prima (estrazione, ingresso) non riceve avvisi
+  // chi non era in prima (estrazione, ingresso) non riceve avvisi; da capo (rifai) l'avviso lo mette chi chiama
   for (const [b, d] of dopo) {
     st.push(p('INSERT INTO abbinamenti (babbo, destinatario, elfo) VALUES (?, ?, ?)', b, d, tenuti.get(b) ?? nuovi.get(b)));
+    if (daCapo) continue;
     if (prima.has(b) && prima.get(b) !== d) st.push(avviso(b, 'destinatario_cambiato'));
     if (prima.has(d) && babbiPrima.get(d) !== b) st.push(avviso(d, 'babbo_nuovo'));
     // l'ipotesi di d riguardava il Babbo di prima: in gioco ne darà un'altra

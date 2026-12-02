@@ -12,6 +12,7 @@ const AVVISI = {
   destinatario_cambiato: 'Il tuo destinatario è cambiato: qui sotto trovi a chi fai il regalo adesso.',
   babbo_nuovo: 'Hai un Babbo nuovo, con un nome da elfo nuovo: la chat di prima non c\'è più.',
   tutti_e_due: 'Sono cambiati il tuo destinatario e il tuo Babbo: chat e indizi di prima non ci sono più.',
+  estrazione_rifatta: 'L\'estrazione è stata rifatta da capo: guarda chi hai pescato adesso (può anche essere la stessa persona). Chat e indizi ripartono da zero.',
   estrazione_annullata: 'L\'estrazione è stata annullata per far entrare qualcun altro: tra poco si rifà. Chat e indizi ripartono da zero.',
 };
 const AVVISO_RIFATTA = 'L\'estrazione è stata rifatta per far entrare qualcun altro: chat e indizi ripartono da zero.';
@@ -65,7 +66,7 @@ function gioco(d, avviso) {
   indiziBabbo(babbo.indizi, indiziMiei.map((i) => i.giorno), indiziMiei.filter((i) => !i.sbloccato).map((i) => i.giorno));
   indiziPerDest(indiziMiei, de.nome);
   ipotesi(d);
-  scoperta(io.id, de.nome, mioElfo);
+  scoperta(io.id, de.nome, mioElfo, avviso);
 }
 
 /* ----- Lista del destinatario con «già preso» ----- */
@@ -115,13 +116,14 @@ function rigaPreso(d) {
 const dlg = $('#dlg-scoperta'), arena = $('#arena'), rivela = $('#rivela'), premi = $('#premi');
 let timer = [], scopertaPer = null, chiave = null, nomeDest = null;
 const dopo = (ms, f) => timer.push(setTimeout(f, ms));
-function scoperta(id, nome, elfo) {
+function scoperta(id, nome, elfo, avviso) {
   chiave = 'ss-scoperta-' + id; nomeDest = nome + '|' + elfo; // l'elfo cambia a ogni estrazione: la scoperta si rivede
   let visto = null;
   try { visto = localStorage.getItem(chiave); } catch {}
   if (visto === nomeDest || scopertaPer === nomeDest) return;
   scopertaPer = nomeDest;
-  $('#t-sco').textContent = visto ? 'Hai un destinatario nuovo!' : 'L\'estrazione è fatta!';
+  // dopo un rifai o un annullamento il destinatario può essere lo stesso di prima: niente "nuovo"
+  $('#t-sco').textContent = !visto ? 'L\'estrazione è fatta!' : ['estrazione_rifatta', 'estrazione_annullata'].includes(avviso) ? 'Nuova estrazione!' : 'Hai un destinatario nuovo!';
   const [n1, ...resto] = nome.split(' '), righe = $$('.riga', rivela);
   righe[0].textContent = n1; righe[1].textContent = resto.join(' ');
   arena.className = 'arena'; rivela.hidden = true; rivela.classList.remove('cuci');
@@ -180,7 +182,9 @@ function riga(d, nuovo = false) {
 
 $('#form-desiderio').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const testo = $('#testo').value.trim(), link = $('#link').value.trim(), err = $('#des-err');
+  const testo = $('#testo').value.trim(), err = $('#des-err');
+  let link = $('#link').value.trim();
+  if (link && !/^[a-z][\w+.-]*:/i.test(link) && /\.\S/.test(link)) link = 'https://' + link; // «www.amazon.it/…» scritto a mano
   if (!testo) { err.textContent = 'Scrivi prima il desiderio.'; return $('#testo').focus(); }
   if (link && !/^https?:\/\/\S+$/i.test(link)) { err.textContent = 'Il link deve cominciare con https://'; return $('#link').focus(); }
   const btn = $('button[type=submit]', e.target);

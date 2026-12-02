@@ -2,6 +2,7 @@
 import { $, el, api, segmento, vestiPagina, fermo, esplosione, slot, tabellaRecord } from '/comune.js';
 
 const H = { 'X-Admin': segmento(2) };
+const aChi = (nome) => (/^[aàá]/i.test(nome) ? 'ad ' : 'a ') + nome; // «+1 ad Anna», «+1 a Elena»
 const main = $('#main'), btn = $('#tv-avanti'), PANNELLO = location.pathname.replace(/\/rivela\/?$/, '');
 vestiPagina();
 
@@ -89,7 +90,7 @@ function svela() {
   slot(n, nomi, p.babbo ?? 'Nessuno', () => {
     s.className = 'slot px vinto';
     v.className = 'verdetto px entra ' + (p.indovinato ? 'si' : 'no');
-    v.textContent = p.indovinato ? `Indovinato! +1 a ${p.nome}` : p.babbo ? `Babbo perfetto! +1 a ${p.babbo}` : 'Nessun punto';
+    v.textContent = p.indovinato ? `Indovinato! +1 ${aChi(p.nome)}` : p.babbo ? `Babbo perfetto! +1 ${aChi(p.babbo)}` : 'Nessun punto';
     lampo();
     esplosione(n, p.indovinato ? 80 : 56);
     annuncia(`Il suo Babbo era ${p.babbo ?? 'nessuno'}. ${v.textContent}`);

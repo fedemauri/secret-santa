@@ -95,7 +95,7 @@ export async function estrazione(request, env) {
   // rifare: si cancella tutto e tutti hanno Babbo, destinatario ed elfo nuovi
   const daCapo = stato.fase === 'gioco' ? ['DELETE FROM messaggi', 'DELETE FROM indizi', 'DELETE FROM ipotesi',
     'UPDATE desideri SET preso = 0',
-    "UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0, avviso = 'tutti_e_due'"].map(s) : [];
+    "UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0, avviso = 'estrazione_rifatta'"].map(s) : [];
   await applicaAbbinamenti(env, stato, dopo, [...daCapo,
     imposta('fase', 'gioco'), imposta('iscrizioni_aperte', '0'), imposta('data_estrazione', giornoRoma(adesso(request, env)))],
   true); // estrazione e rifai: nessuno tiene l'elfo

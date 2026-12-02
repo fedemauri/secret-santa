@@ -163,9 +163,10 @@ export function fermo(main, stato) {
 }
 
 /* ===== Conferma in stile maglione; risolve true o false ===== */
-export function chiedi(dlg, testo, si) {
+export function chiedi(dlg, testo, si, no = 'Annulla') {
   dlg.querySelector('[data-domanda]').textContent = testo;
   dlg.querySelector('[value=si]').textContent = si;
+  dlg.querySelector('[value=no]').textContent = no;
   dlg.returnValue = '';
   dlg.showModal();
   return new Promise((ok) => dlg.addEventListener('close', () => ok(dlg.returnValue === 'si'), { once: true }));

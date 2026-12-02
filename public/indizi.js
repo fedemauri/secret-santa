@@ -52,9 +52,11 @@ export function indiziPerDest(lista, dest) {
   const scegli = (g) => () => { selMiei = g; indiziPerDest(lista, dest); };
   ul.replaceChildren(...lista.map((i, k) => {
     const base = `${numero(giorni, i.giorno)}, ${giornoLungo(i.giorno)}`;
-    const li = casella(k + 1, i.giorno, i.sbloccato ? '🔓 aperto' : segnoScritto(i.giorno, i.testo),
-      { sel: i.giorno === selMiei, etichetta: `${base}, ${i.sbloccato ? 'già aperto' : parola(i.giorno, i.testo)}`, clic: scegli(i.giorno) });
+    const vuota = i.sbloccato && !i.testo;
+    const li = casella(k + 1, i.giorno, vuota ? 'vuoto' : i.sbloccato ? '🔓 aperto' : segnoScritto(i.giorno, i.testo),
+      { sel: i.giorno === selMiei, etichetta: `${base}, ${vuota ? 'uscito senza indizio' : i.sbloccato ? 'già aperto' : parola(i.giorno, i.testo)}`, clic: scegli(i.giorno) });
     li.firstChild.dataset.base = base;
+    if (vuota) li.firstChild.classList.add('vuota');
     return li;
   }));
   const i = lista.find((x) => x.giorno === selMiei);

@@ -141,8 +141,8 @@ $('#rifai').onclick = async () => {
   await estrai({ rifai: true }, $('#rifai'), $('#rifai-err'), 'Estrazione non rifatta');
 };
 $('#annulla').onclick = async () => {
-  if (!(await chiedi(conferma, 'Annullare l\'estrazione per far entrare qualcuno? Si torna alle iscrizioni e poi si rifà l\'estrazione da capo.', 'Sì, continua'))) return;
-  if (!(await chiedi(conferma, 'Si perdono gli abbinamenti, tutte le chat, gli indizi, le ipotesi e le spunte «già preso». Restano gli iscritti, le liste dei desideri e le esclusioni. Non si torna indietro.', 'Annulla l\'estrazione'))) return;
+  if (!(await chiedi(conferma, 'Annullare l\'estrazione per far entrare qualcuno? Si torna alle iscrizioni e poi si rifà l\'estrazione da capo.', 'Sì, continua', 'Lascia stare'))) return;
+  if (!(await chiedi(conferma, 'Si perdono gli abbinamenti, tutte le chat, gli indizi, le ipotesi e le spunte «già preso». Restano gli iscritti, le liste dei desideri e le esclusioni. Non si torna indietro.', 'Annulla l\'estrazione', 'Lascia stare'))) return;
   await estrai({}, $('#annulla'), $('#annulla-err'), 'Estrazione non annullata', '/annulla');
 };
 async function estrai(corpo, btn, err, prima, coda = '') {

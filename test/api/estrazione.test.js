@@ -204,7 +204,7 @@ test('rifai: 409 senza conferma, con rifai:true rifà tutto e cancella chat, ind
   assert.equal(r.status, 200);
   assert.equal(await r.text(), OK);
   for (const t of ['messaggi', 'indizi', 'ipotesi', 'desideri WHERE preso = 1']) assert.equal(conta(t), 0, t);
-  assert.deepEqual([...new Set(sql('SELECT avviso FROM persone').map((r) => r.avviso))], ['tutti_e_due']);
+  assert.deepEqual([...new Set(sql('SELECT avviso FROM persone').map((r) => r.avviso))], ['estrazione_rifatta']);
   controllaValida(mappa());
   for (const e of elfi().values()) assert.ok(!vecchi.includes(e), `${e} era già in uso`);
   assert.equal(impostazione('fase'), 'gioco');
