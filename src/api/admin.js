@@ -1,7 +1,7 @@
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
-import { impostazione, statoAbbinamenti, applicaAbbinamenti, StatoCambiato, statoFinale } from '../db.js';
-import { estrai, rimuovi, inserisci, rndSicuro } from '../estrazione.js';
+import { impostazione, statoAbbinamenti, applicaAbbinamenti, statoFinale } from '../db.js';
+import { estrai, rimuovi, rndSicuro } from '../estrazione.js';
 import { adesso, giornoRoma } from '../tempo.js';
 
 async function richiediAdmin(request, env) {
@@ -44,6 +44,7 @@ export async function aperteIscrizioni(request, env) {
   await richiediAdmin(request, env);
   const { aperte } = await leggiJson(request);
   if (typeof aperte !== 'boolean') throw new Errore(400, 'Valore non valido');
+  if ((await impostazione(env, 'fase')) !== 'iscrizioni') throw new Errore(409, 'Estrazione già fatta');
   await env.DB.prepare("UPDATE impostazioni SET valore = ? WHERE chiave = 'iscrizioni_aperte'").bind(aperte ? '1' : '0').run();
   return json({ ok: true });
 }
@@ -59,7 +60,7 @@ export async function ritira(env, id) {
   const stato = await statoAbbinamenti(env);
   if (!stato.persone.includes(id)) throw new Errore(404, 'Non trovato');
   if (['rivelazione', 'finito'].includes(stato.fase)) throw new Errore(409, 'Troppo tardi'); // l'ordine della rivelazione è già fatto
-  const dopo = stato.mappa.has(id) ? rimuovi(stato.mappa, id, stato.esclusi) : stato.mappa; // senza abbinamento: ingresso tardivo fallito a metà
+  const dopo = stato.mappa.has(id) ? rimuovi(stato.mappa, id, stato.esclusi) : stato.mappa; // senza abbinamento: prima dell'estrazione
   const q = (sql) => env.DB.prepare(sql).bind(id, id);
   await applicaAbbinamenti(env, stato, dopo, [
     env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(id),
@@ -69,19 +70,6 @@ export async function ritira(env, id) {
     q('DELETE FROM messaggi WHERE babbo = ? OR destinatario = ?'),
     q('DELETE FROM indizi WHERE babbo = ? OR destinatario = ?'),
   ]);
-}
-
-// Riprova se un altro cambio è arrivato tra la lettura e la scrittura; chi è già nel giro (estrazione arrivata dopo l'iscrizione) resta com'è.
-export async function inserisciTardivo(env, id) {
-  for (let volta = 1; ; volta++) {
-    const stato = await statoAbbinamenti(env);
-    if (stato.mappa.has(id)) return;
-    try {
-      return await applicaAbbinamenti(env, stato, inserisci(stato.mappa, id, stato.esclusi));
-    } catch (e) {
-      if (!(e instanceof StatoCambiato) || volta === 3) throw e;
-    }
-  }
 }
 
 export async function salvaEsclusioni(request, env) {

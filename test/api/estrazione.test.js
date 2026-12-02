@@ -180,36 +180,16 @@ test('ritiro impossibile: 422 con il messaggio, la persona resta e niente cambia
   }
 });
 
-test('ingresso tardivo: il nuovo ha destinatario ed elfo, cambia una coppia sola', async () => {
-  assert.equal((await iscr('Gino Tardi')).status, 403);
-  assert.equal(await (await adm('/iscrizioni', 'POST', { aperte: true })).text(), OK);
-  sql('UPDATE persone SET avviso = NULL');
-  const prima = mappa(), elfiPrima = elfi();
-  const g = await iscrivi('Gino Tardi');
-  P.push({ ...g, nome: 'Gino Tardi' });
-  const dopo = mappa();
-  controllaValida(dopo);
-  assert.ok(dopo.has(g.id) && dopo.get(g.id) !== g.id);
-  const cambiati = [...prima].filter(([bb, d]) => dopo.get(bb) !== d);
-  assert.equal(cambiati.length, 1);
-  const [[aa, bb]] = cambiati;
-  assert.deepEqual([dopo.get(aa), dopo.get(g.id)], [g.id, bb]);
-  const el = elfi(), usati = [...elfiPrima.values()];
-  for (const nuovo of [g.id, aa]) assert.ok(el.get(nuovo) && !usati.includes(el.get(nuovo)), `elfo di ${nuovo} non nuovo`);
-  assert.notEqual(el.get(g.id), el.get(aa));
-  for (const [b2, e2] of el) if (b2 !== g.id && b2 !== aa) assert.equal(e2, elfiPrima.get(b2));
-  const avvisi = Object.fromEntries(sql('SELECT id, avviso FROM persone WHERE avviso IS NOT NULL').map((r) => [r.id, r.avviso]));
-  assert.deepEqual(avvisi, { [aa]: 'destinatario_cambiato', [bb]: 'babbo_nuovo' });
-  assert.equal((await (await io(g.token)).json()).fase, 'gioco');
-});
-
-test('due ingressi tardivi insieme: entrano tutti e due nel giro', async () => {
-  const nomi = ['Ilaria Insieme', 'Luca Insieme'];
-  const nuovi = await Promise.all(nomi.map((n) => iscrivi(n)));
-  nuovi.forEach((n, i) => P.push({ ...n, nome: nomi[i] }));
-  const m = mappa();
-  controllaValida(m);
-  for (const n of nuovi) assert.ok(m.has(n.id));
+test('dopo l\'estrazione nessuno si iscrive: 403, nessuna riga; riaprire le iscrizioni dà 409', async () => {
+  const prima = conta('persone'), m = mappa();
+  const r = await iscr('Gino Tardi');
+  assert.equal(r.status, 403);
+  assert.equal(await r.text(), JSON.stringify({ errore: 'iscrizioni chiuse' }));
+  assert.equal(conta('persone'), prima);
+  assert.equal(conta("persone WHERE nome = 'Gino Tardi'"), 0);
+  assert.equal((await adm('/iscrizioni', 'POST', { aperte: true })).status, 409);
+  assert.equal(impostazione('iscrizioni_aperte'), '0');
+  assert.deepEqual(mappa(), m);
 });
 
 test('rifai: 409 senza conferma, con rifai:true rifà tutto e cancella chat, indizi, ipotesi e "preso"', async () => {

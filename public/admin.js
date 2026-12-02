@@ -23,9 +23,11 @@ async function carica() {
   const st = $('#stato-iscr');
   st.textContent = iscrizioniAperte ? 'Aperte' : 'Chiuse';
   st.classList.toggle('chiuse', !iscrizioniAperte);
-  $('#stato-aiuto').textContent = !iscrizioniAperte ? 'Nessuno può iscriversi finché non le riapri.'
-    : fase === 'iscrizioni' ? 'Chi ha il link del gruppo può iscriversi.' : 'Chi si iscrive adesso entra subito nel giro.';
   const b = $('#cambia-iscr');
+  b.hidden = fase !== 'iscrizioni';
+  $('#stato-aiuto').textContent = fase !== 'iscrizioni'
+    ? "Dopo l'estrazione non si iscrive più nessuno: per aggiungere qualcuno serve rifare l'estrazione da capo."
+    : !iscrizioniAperte ? 'Nessuno può iscriversi finché non le riapri.' : 'Chi ha il link del gruppo può iscriversi.';
   b.textContent = iscrizioniAperte ? 'Chiudi le iscrizioni' : 'Riapri le iscrizioni';
   b.onclick = async () => {
     b.disabled = true;

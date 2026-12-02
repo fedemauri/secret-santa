@@ -1,8 +1,7 @@
-import { impostazione, StatoCambiato } from '../db.js';
+import { impostazione } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
 import { normalizzaNome } from '../nomi.js';
-import { inserisciTardivo } from './admin.js';
 
 async function richiediGruppo(request, env) {
   if (!env.CODICE_GRUPPO || !(await uguali(request.headers.get('X-Gruppo') ?? '', env.CODICE_GRUPPO)))
@@ -29,7 +28,7 @@ export async function iscrivi(request, env) {
   const pulito = nome.trim().replace(/\s+/g, ' ');
   if (!pulito || pulito.length > 60) throw new Errore(400, 'Nome non valido');
   const fase = await impostazione(env, 'fase');
-  if ((await impostazione(env, 'iscrizioni_aperte')) !== '1' || !['iscrizioni', 'gioco'].includes(fase))
+  if ((await impostazione(env, 'iscrizioni_aperte')) !== '1' || fase !== 'iscrizioni')
     throw new Errore(403, 'iscrizioni chiuse');
   const token = nuovoToken();
   let r;
@@ -40,18 +39,10 @@ export async function iscrivi(request, env) {
     if (/UNIQUE/.test(String(e.message) + String(e.cause?.message))) return json({ errore: 'doppione' }, 409);
     throw e;
   }
-  // l'estrazione può essere arrivata tra il controllo e l'inserimento: si rilegge la fase
+  // l'estrazione può essere arrivata tra il controllo e l'inserimento: la persona esce, nessuno resta senza coppia
   if ((await impostazione(env, 'fase')) !== 'iscrizioni') {
-    const id = r.meta.last_row_id;
-    try {
-      await inserisciTardivo(env, id);
-    } catch (e) {
-      // senza abbinamento non entra; se intanto un'estrazione l'ha messo nel giro, resta
-      const tolto = await env.DB.prepare('DELETE FROM persone WHERE id = ?1 AND ?1 NOT IN (SELECT babbo FROM abbinamenti)')
-        .bind(id).run();
-      if (tolto.meta.changes)
-        throw e instanceof StatoCambiato ? e : new Errore(422, 'Non è stato possibile inserirti adesso: scrivi a chi organizza');
-    }
+    await env.DB.prepare('DELETE FROM persone WHERE id = ?1 AND ?1 NOT IN (SELECT babbo FROM abbinamenti)').bind(r.meta.last_row_id).run();
+    throw new Errore(403, 'iscrizioni chiuse');
   }
   return json({ token }, 201);
 }

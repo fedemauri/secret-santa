@@ -14,6 +14,9 @@ semplice, senza build e senza dipendenze npm.
 
 Nel pannello non c'è mai chi ha pescato chi: solo nomi e contatori.
 
+Dopo l'estrazione non si iscrive più nessuno (403, e il pannello non offre di riaprire le iscrizioni): per aggiungere
+qualcuno serve rifare l'estrazione da capo.
+
 ## La sera dello scambio (22/12)
 
 1. Dal pannello, quando siete tutti insieme: **Chiudi le ipotesi**. Da lì nessuno cambia più la sua.

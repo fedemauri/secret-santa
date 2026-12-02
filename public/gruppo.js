@@ -51,4 +51,5 @@ else {
   const aperte = g.dati.iscrizioniAperte && g.dati.fase === 'iscrizioni';
   $('#iscr-form').hidden = !aperte;
   $('#iscr-chiuse').hidden = aperte;
+  if (g.dati.fase !== 'iscrizioni') $('#iscr-chiuse .sotto').textContent = "Le iscrizioni sono chiuse: l'estrazione è già fatta";
 }
