@@ -26,3 +26,13 @@ test('API sconosciuta: 404 JSON senza cache', async () => {
   assert.equal(r.headers.get('cache-control'), 'no-store');
   assert.ok((await r.json()).errore);
 });
+
+test('pagine e file statici della fase 1', async () => {
+  for (const [percorso, tipo] of [['/p/qualcosa', /text\/html/], ['/admin/qualcosa', /text\/html/],
+    ['/stile.css', /text\/css/], ['/comune.js', /javascript/], ['/gruppo.js', /javascript/],
+    ['/persona.js', /javascript/], ['/admin.js', /javascript/]]) {
+    const r = await fetch(BASE + percorso);
+    assert.equal(r.status, 200, percorso);
+    assert.match(r.headers.get('content-type'), tipo, percorso);
+  }
+});

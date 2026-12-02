@@ -1,0 +1,157 @@
+/* Babbo segreto: maglione brutto di Natale, ogni maglia è un pixel (bozza 05-maglione-pixel) */
+:root{
+  --rosso:#B3202A; --rosso-scuro:#7A121B; --rosso-vivo:#D9433F;
+  --verde:#174A29; --verde-scuro:#0D2E18;
+  --panna:#F4E9D0; --lana-bianca:#FFF8E8;
+  --oro:#E8B23A; --oro-scuro:#9A6A12;
+  --inchiostro:#2A0E12; --inchiostro-tenue:#4d2a2f;
+  --px:4px;
+  --f-pixel:"Press Start 2P", ui-monospace, monospace; /* solo titoli e numeri */
+  --f-testo:"Pixelify Sans", system-ui, sans-serif;
+  --s:6px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;overflow-x:hidden;color:var(--panna);font:400 18px/1.45 var(--f-testo);
+  background:var(--maglia-rossa,none) 0 0/12px 12px,var(--rosso);padding:0 16px 48px}
+body.verde{background:var(--maglia-verde,none) 0 0/12px 12px,var(--verde)}
+button,input,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--oro);outline-offset:6px}
+[tabindex="-1"]:focus{outline:none} /* titoli messi a fuoco dal codice, non da tastiera */
+.toppa :focus-visible,dialog :focus-visible{outline-color:var(--verde)}
+[hidden]{display:none!important}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* bordo a pixel: quattro lati senza angoli + ombra piena */
+.px{--b:var(--inchiostro);box-shadow:0 calc(-1*var(--px)) 0 0 var(--b),0 var(--px) 0 0 var(--b),calc(-1*var(--px)) 0 0 0 var(--b),var(--px) 0 0 0 var(--b),calc(2*var(--px)) calc(2*var(--px)) 0 0 rgba(20,4,6,.45)}
+
+/* neve a pixel sopra tutto, senza intercettare i tocchi */
+.neve{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;image-rendering:pixelated}
+
+/* fasce jacquard che si lavorano da sole */
+.fascia{display:block;margin:0 -16px;height:calc(var(--ch,17)*var(--s));background-image:var(--img);background-size:calc(var(--cw)*var(--s)) calc(var(--ch)*var(--s));background-repeat:repeat-x;
+  animation:lavora calc(var(--cw)*.55s) steps(var(--cw)) infinite}
+.fascia.indietro{animation-direction:reverse}
+.fascia.fondo{margin-top:40px}
+@keyframes lavora{to{background-position-x:calc(var(--cw)*var(--s))}}
+
+h1,h2,h3{font-family:var(--f-pixel);font-weight:400;line-height:1.35;margin:0}
+.titolo{margin:22px 0 6px;font-size:clamp(28px,8.4vw,64px);line-height:1.25;color:var(--panna);text-shadow:4px 4px 0 var(--rosso-scuro),8px 8px 0 rgba(20,4,6,.35)}
+.titolo span{display:block;color:var(--oro)}
+.sottotitolo{margin:0 0 20px;font-size:20px;font-weight:600;text-shadow:2px 2px 0 var(--rosso-scuro)}
+
+/* toppa: pezza panna cucita sul maglione */
+.toppa{position:relative;background:var(--panna);color:var(--inchiostro);padding:22px 18px 20px}
+.toppa::after{content:"";position:absolute;inset:7px;border:2px dashed rgba(122,18,27,.45);pointer-events:none}
+.toppa > *{position:relative;z-index:1}
+.toppa h2{font-size:18px;color:var(--rosso-scuro);margin:0 0 8px}
+.toppa .sotto{margin:0 0 12px;color:var(--inchiostro-tenue)}
+
+.regole{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.regole li{display:flex;gap:14px;align-items:center}
+.ico{flex:none;width:44px;height:44px;background:var(--verde);display:grid;place-items:center}
+.ico i{display:block;width:32px;height:32px;background:var(--img) 0 0/32px 32px no-repeat;image-rendering:pixelated}
+.regole span{color:var(--inchiostro-tenue)}
+.regole b{display:block;font-size:21px;font-weight:700;line-height:1.2;color:var(--inchiostro)}
+.nota{margin:14px 0 0;color:var(--inchiostro-tenue);white-space:pre-line;overflow-wrap:anywhere}
+
+label.campo{display:block;font-weight:700;font-size:19px;margin:6px 0 8px}
+.ingresso{display:block;width:100%;min-height:50px;border:0;background:var(--lana-bianca);padding:10px 12px;color:var(--inchiostro);font-size:19px}
+textarea.ingresso{min-height:110px;resize:vertical}
+.ingresso:focus{--b:var(--rosso)}
+.aiuto{font-size:16px;color:var(--inchiostro-tenue);margin:10px 0 0}
+.errore{color:var(--rosso-scuro);font-weight:700;font-size:17px;margin:8px 0 0;min-height:1.2em}
+.errore:not(:empty)::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;background:var(--rosso);vertical-align:1px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 20px;border:0;cursor:pointer;font-weight:700;font-size:19px;background:var(--oro);color:var(--inchiostro);--b:var(--inchiostro);text-decoration:none;text-align:center;transition:transform 60ms steps(1)}
+.btn:active{transform:translate(4px,4px)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn.rosso{background:var(--rosso);color:var(--panna)}
+.btn.verde{background:var(--verde);color:var(--panna)}
+.btn.panna{background:var(--lana-bianca);color:var(--inchiostro);--b:var(--verde)}
+.btn.piccolo{min-height:44px;padding:0 12px;font-size:16px}
+.btn.largo{width:100%;margin-top:16px}
+.btn svg{flex:none;image-rendering:pixelated}
+
+.griglia{display:grid;gap:30px;max-width:560px;margin:0 auto}
+main > .toppa:only-child{max-width:560px;width:100%;margin:24px auto 0;grid-column:1/-1}
+
+/* dopo l'iscrizione: il nome ricamato maglia per maglia */
+.ok h2{font-size:18px}
+.ricamo{display:inline-block;margin:10px 0 4px;font:400 28px/1.3 var(--f-pixel);color:var(--rosso);white-space:nowrap;overflow:hidden;vertical-align:bottom;max-width:100%;
+  width:calc(var(--n)*1ch + 12px);border-right:6px solid var(--verde);padding-right:6px;animation:ricama calc(var(--n)*.22s) steps(var(--n)) both, ago .5s steps(1) infinite}
+@keyframes ricama{from{width:12px}}
+@keyframes ago{50%{border-color:transparent}}
+.link-box{display:block;word-break:break-all;background:var(--lana-bianca);padding:12px;font:600 17px/1.4 var(--f-testo);margin:16px 0 18px;color:var(--inchiostro);--b:var(--verde);user-select:all}
+.azioni{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.azioni .btn{padding:0 10px;font-size:17px}
+.azioni .tutta{grid-column:1/-1}
+.salva{margin:18px 0 0;font-weight:700}
+.compari{animation:compari .48s steps(4) both}
+@keyframes compari{from{clip-path:inset(0 0 100% 0)}}
+
+dialog{border:0;max-width:min(420px,92vw);padding:24px;background:var(--panna);color:var(--inchiostro)}
+dialog::backdrop{background:rgba(40,6,10,.75)}
+dialog h2{font-size:16px;color:var(--rosso-scuro);line-height:1.5}
+dialog ol{padding-left:24px}
+dialog li{margin:6px 0}
+dialog .azioni{margin-top:16px}
+
+/* pagina personale */
+.pag{max-width:1140px;margin:0 auto}
+.testata{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:20px 0 16px}
+.testata h1{font-size:clamp(22px,5vw,34px);text-shadow:4px 4px 0 var(--rosso-scuro);overflow-wrap:anywhere}
+body.verde .testata h1{text-shadow:4px 4px 0 var(--verde-scuro)}
+.testata p{margin:0;font-size:20px;font-weight:600}
+.conto{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:0 0 26px}
+.conto .titolo-conto{grid-column:1/-1;font-weight:600;margin-bottom:-2px;text-shadow:2px 2px 0 var(--rosso-scuro)}
+.conto .festa{grid-column:1/-1;margin:0;font:400 18px/1.5 var(--f-pixel);color:var(--oro);text-shadow:3px 3px 0 var(--rosso-scuro)}
+.cifra{background:var(--verde-scuro);text-align:center;padding:12px 2px 8px;--b:var(--panna)}
+.cifra .n{display:block;font:400 24px/1 var(--f-pixel);color:var(--panna)}
+.cifra .n.scatta{animation:scatta .3s steps(2)}
+@keyframes scatta{0%{color:var(--oro);transform:translateY(-4px)}}
+.cifra .u{display:block;font-size:16px;margin-top:6px}
+.colonne{display:grid;gap:28px}
+.pannello{display:grid;gap:28px;align-content:start}
+.toppa h3{font:700 22px/1.2 var(--f-testo);color:var(--verde);margin:18px 0 0}
+.toppa h2 + h3{margin-top:4px}
+.attesa{background:var(--verde-scuro);color:var(--panna);padding:18px;--b:var(--oro)}
+.attesa h2{font-size:16px;color:var(--oro);margin:0 0 8px;line-height:1.5}
+.attesa p{margin:0}
+.avviso{background:var(--oro);color:var(--inchiostro);padding:16px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 24px}
+.avviso p{margin:0;font-weight:700;flex:1 1 220px}
+
+/* lista dei desideri e iscritti: righe con un'azione */
+.elenco{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
+.elenco li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:6px 0 10px;border-bottom:2px dashed rgba(122,18,27,.3)}
+.elenco .testo{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.elenco a{display:inline-flex;align-items:center;min-height:44px;color:var(--rosso-scuro);font-weight:700;text-underline-offset:3px}
+.elenco .vuoto{border:0;color:var(--inchiostro-tenue);font-style:italic}
+.elenco .comandi{display:flex;gap:10px}
+.nuovo{animation:compari .3s steps(3)}
+.form-desiderio{margin-top:18px;display:grid;gap:4px}
+
+/* pannello */
+.contatore{font:400 22px/1 var(--f-pixel);color:var(--rosso);margin-right:6px}
+.stato{display:inline-block;padding:4px 10px;margin:0 0 12px;font-weight:700;background:var(--verde);color:var(--panna)}
+.stato.chiuse{background:var(--rosso-scuro)}
+
+@media (min-width:760px){
+  :root{--s:8px}
+  body{padding:0 48px 48px}
+  .fascia{margin:0 -48px}
+  .griglia{max-width:1100px;grid-template-columns:1fr 1fr;align-items:start;gap:36px 56px}
+  .griglia .testa{grid-column:1/-1}
+  .titolo{margin-top:30px}
+  .cifra .n{font-size:40px}
+  .conto{max-width:640px}
+  .colonne{grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  .fascia{animation:none}
+  .neve{display:none}
+}

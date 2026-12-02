@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#174A29">
+<title>Babbo segreto, pannello</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/stile.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body class="verde">
+<span class="fascia" data-fascia="abeti" aria-hidden="true"></span>
+<main class="pag" id="main" aria-busy="true">
+  <div class="testata">
+    <h1>Pannello</h1>
+    <p>Qui vedi solo i nomi: chi ha pescato chi resta segreto anche per te.</p>
+  </div>
+
+  <div class="colonne" id="colonne" hidden>
+    <div class="pannello">
+      <section class="toppa px" aria-labelledby="t-link">
+        <h2 id="t-link">Link del gruppo</h2>
+        <p class="sotto">Mandalo nel gruppo: da qui ognuno si iscrive e riceve il suo link personale.</p>
+        <code class="link-box px" id="link-gruppo"></code>
+        <button class="btn px" type="button" id="copia-gruppo"><span>Copia</span></button>
+      </section>
+
+      <section class="toppa px" aria-labelledby="t-iscr">
+        <h2 id="t-iscr">Iscrizioni</h2>
+        <p class="stato" id="stato-iscr"></p>
+        <p class="sotto" id="stato-aiuto"></p>
+        <button class="btn rosso px" type="button" id="cambia-iscr"></button>
+        <p class="errore" id="iscr-err" role="alert"></p>
+      </section>
+
+      <section class="toppa px" aria-labelledby="t-persone">
+        <h2 id="t-persone">Iscritti</h2>
+        <p class="sotto"><span class="contatore" id="quanti">0</span><span id="quanti-u">iscritti</span></p>
+        <ul class="elenco" id="persone"></ul>
+        <p class="errore" id="persone-err" role="alert"></p>
+      </section>
+    </div>
+
+    <section class="toppa px" aria-labelledby="t-regole">
+      <h2 id="t-regole">Le regole</h2>
+      <p class="sotto">Le vedono tutti, sulla pagina del gruppo e sulla propria.</p>
+      <form id="form-regole" novalidate>
+        <label class="campo" for="budget">Budget</label>
+        <input class="ingresso px" id="budget" maxlength="200" placeholder="Per esempio 30 € a testa">
+        <label class="campo" for="quando" style="margin-top:14px">Data e ora dello scambio</label>
+        <input class="ingresso px" id="quando" type="datetime-local">
+        <label class="campo" for="dove" style="margin-top:14px">Dove</label>
+        <input class="ingresso px" id="dove" maxlength="200" placeholder="Per esempio a casa di Giulia e Marco">
+        <label class="campo" for="testo" style="margin-top:14px">Altro da sapere</label>
+        <textarea class="ingresso px" id="testo" maxlength="2000" placeholder="Per esempio regalo incartato e senza biglietto"></textarea>
+        <p class="errore" id="regole-err" role="alert"></p>
+        <button class="btn rosso largo px" type="submit">Salva le regole</button>
+        <p class="vh" aria-live="polite" id="regole-ok"></p>
+      </form>
+    </section>
+  </div>
+</main>
+<span class="fascia indietro fondo" data-fascia="abeti" aria-hidden="true"></span>
+
+<dialog id="dlg-conferma" class="px" aria-labelledby="dlg-c">
+  <h2 id="dlg-c">Sei sicuro?</h2>
+  <p data-domanda></p>
+  <form method="dialog" class="azioni">
+    <button class="btn panna px" value="no">Annulla</button>
+    <button class="btn rosso px" value="si"></button>
+  </form>
+</dialog>
+
+<dialog id="dlg-link" class="px" aria-labelledby="dlg-l">
+  <h2 id="dlg-l">Link nuovo</h2>
+  <p id="link-per"></p>
+  <code class="link-box px" id="link-nuovo"></code>
+  <div class="azioni">
+    <button class="btn px" type="button" id="copia-nuovo"><span>Copia</span></button>
+    <form method="dialog" style="display:contents"><button class="btn panna px">Chiudi</button></form>
+  </div>
+  <p class="vh" aria-live="polite" id="annuncio"></p>
+</dialog>
+</body>
+</html>

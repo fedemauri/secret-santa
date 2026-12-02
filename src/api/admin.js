@@ -14,7 +14,7 @@ export async function leggiAdmin(request, env) {
     env.DB.prepare('SELECT id, nome FROM persone ORDER BY id').all(),
     env.DB.prepare('SELECT a, b FROM esclusioni ORDER BY a, b').all(),
   ]);
-  return json({ fase, iscrizioniAperte: aperte === '1', regole: JSON.parse(regole),
+  return json({ fase, iscrizioniAperte: aperte === '1', codiceGruppo: env.CODICE_GRUPPO, regole: JSON.parse(regole),
     persone: persone.results, esclusioni: esclusioni.results.map((e) => [e.a, e.b]),
     contatori: {} }); // shortcut: i contatori li riempie il Task 7
 }

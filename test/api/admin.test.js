@@ -70,3 +70,7 @@ test('GET /api/admin non espone token, abbinamenti o desideri', async () => {
   assert.ok(Array.isArray(a.esclusioni));
   for (const k of ['token_hash', 'abbinamenti', 'desideri']) assert.ok(!testo.includes(k), k);
 });
+
+test('GET /api/admin dà il codice del gruppo, per il link da copiare', async () => {
+  assert.equal((await (await adm('')).json()).codiceGruppo, 'gruppo-prova');
+});

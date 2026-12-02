@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#B3202A">
+<meta name="apple-mobile-web-app-title" content="Babbo segreto">
+<title>Babbo segreto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/stile.css">
+<script type="module" src="/persona.js"></script>
+</head>
+<body>
+<span class="fascia indietro" data-fascia="renne" aria-hidden="true"></span>
+<main class="pag" id="main" aria-busy="true">
+  <div class="testata">
+    <h1 id="ciao">Babbo segreto</h1>
+    <button class="btn verde piccolo px" type="button" id="home">Aggiungi alla Home</button>
+  </div>
+
+  <div class="avviso px" id="avviso" role="status" hidden>
+    <p id="avviso-testo"></p>
+    <button class="btn panna piccolo px" type="button" id="avviso-ok">Ho capito</button>
+  </div>
+
+  <div class="conto" id="conto" role="timer" aria-label="Tempo allo scambio dei regali" hidden>
+    <span class="titolo-conto" id="conto-titolo"></span>
+    <span class="cifra px"><span class="n" data-u="g">00</span><span class="u">giorni</span></span>
+    <span class="cifra px"><span class="n" data-u="h">00</span><span class="u">ore</span></span>
+    <span class="cifra px"><span class="n" data-u="m">00</span><span class="u">minuti</span></span>
+    <span class="cifra px"><span class="n" data-u="s">00</span><span class="u">secondi</span></span>
+  </div>
+
+  <div class="colonne" id="colonne" hidden>
+    <div class="pannello">
+      <section class="attesa px" aria-labelledby="t-attesa">
+        <h2 id="t-attesa">Il pacco è ancora chiuso</h2>
+        <p id="attesa-testo">L'estrazione non è ancora avvenuta. Quando chi organizza la fa, qui scopri a chi fai il regalo.</p>
+      </section>
+      <section class="toppa px" id="regole" aria-labelledby="t-regole">
+        <h2 id="t-regole">Le regole</h2>
+        <ul class="regole">
+          <li><span class="ico" aria-hidden="true"><i data-icona="moneta"></i></span><span>Budget<b data-regola="budget"></b></span></li>
+          <li><span class="ico" aria-hidden="true"><i data-icona="calendario"></i></span><span>Scambio dei regali<b data-regola="quando"></b></span></li>
+          <li><span class="ico" aria-hidden="true"><i data-icona="casa"></i></span><span>Dove<b data-regola="dove"></b></span></li>
+        </ul>
+        <p class="nota"></p>
+      </section>
+    </div>
+
+    <section class="toppa px" aria-labelledby="t-desideri">
+      <h2 id="t-desideri">La tua lista dei desideri</h2>
+      <p class="sotto">La vede solo chi ti pescherà. Scrivi qualche idea: aiuta tanto.</p>
+      <ul class="elenco" id="desideri"></ul>
+      <form class="form-desiderio" id="form-desiderio" novalidate>
+        <label class="campo" for="testo">Un desiderio</label>
+        <input class="ingresso px" id="testo" maxlength="200" autocomplete="off" aria-describedby="des-err" placeholder="Per esempio calzini pesanti, taglia 43">
+        <label class="campo" for="link" style="margin-top:14px">Link (se vuoi)</label>
+        <input class="ingresso px" id="link" type="url" inputmode="url" maxlength="500" autocomplete="off" aria-describedby="des-err" placeholder="https://…">
+        <p class="errore" id="des-err" role="alert"></p>
+        <button class="btn rosso px" type="submit">Aggiungi alla lista</button>
+      </form>
+    </section>
+  </div>
+</main>
+<span class="fascia fondo" data-fascia="renne" aria-hidden="true"></span>
+
+<dialog id="dlg-home" class="px" aria-labelledby="dlg-t">
+  <h2 id="dlg-t">Aggiungi alla Home</h2>
+  <p>Così ritrovi questa pagina con un tocco, senza cercare il link.</p>
+  <p><b>iPhone (Safari)</b></p>
+  <ol><li>Tocca il pulsante Condividi in basso.</li><li>Scegli «Aggiungi alla schermata Home».</li><li>Tocca «Aggiungi».</li></ol>
+  <p><b>Android (Chrome)</b></p>
+  <ol><li>Tocca i tre puntini in alto a destra.</li><li>Scegli «Aggiungi a schermata Home».</li></ol>
+  <form method="dialog"><button class="btn rosso largo px">Ho capito</button></form>
+</dialog>
+</body>
+</html>

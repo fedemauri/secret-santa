@@ -1,3 +1,84 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Babbo segreto</title></head>
-<body><h1>Babbo segreto</h1></body></html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#B3202A">
+<title>Babbo segreto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/stile.css">
+<script type="module" src="/gruppo.js"></script>
+</head>
+<body>
+<span class="fascia" data-fascia="renne" aria-hidden="true"></span>
+<main class="griglia" id="main" aria-busy="true">
+  <div class="testa">
+    <h1 class="titolo">Babbo <span>segreto</span></h1>
+    <p class="sottotitolo">Il maglione degli amici di sempre, Natale 2026</p>
+  </div>
+
+  <section class="toppa px" id="regole" aria-labelledby="t-regole" hidden>
+    <h2 id="t-regole">Le regole</h2>
+    <p class="sotto">Valgono per tutti, anche per chi organizza.</p>
+    <ul class="regole">
+      <li><span class="ico" aria-hidden="true"><i data-icona="moneta"></i></span><span>Budget<b data-regola="budget"></b></span></li>
+      <li><span class="ico" aria-hidden="true"><i data-icona="calendario"></i></span><span>Scambio dei regali<b data-regola="quando"></b></span></li>
+      <li><span class="ico" aria-hidden="true"><i data-icona="casa"></i></span><span>Dove<b data-regola="dove"></b></span></li>
+    </ul>
+    <p class="nota"></p>
+  </section>
+
+  <section class="toppa px" id="iscr-box" hidden>
+    <form id="iscr-form" novalidate>
+      <h2>Entra nel gioco</h2>
+      <p class="sotto">Ti basta nome e cognome. Niente email, niente password.</p>
+      <label class="campo" for="nome">Nome e cognome</label>
+      <input class="ingresso px" type="text" id="nome" name="nome" autocomplete="name" maxlength="60" aria-describedby="nome-aiuto nome-err" placeholder="Per esempio Chiara Esposito">
+      <p class="errore" id="nome-err" role="alert"></p>
+      <p class="aiuto" id="nome-aiuto">Scrivilo come ti conoscono gli altri: servirà per l'estrazione.</p>
+      <button class="btn rosso largo px" type="submit">Mi iscrivo</button>
+    </form>
+
+    <div id="iscr-chiuse" hidden>
+      <h2>Iscrizioni chiuse</h2>
+      <p class="sotto">Le iscrizioni sono chiuse. Se vuoi entrare, scrivi a chi organizza.</p>
+    </div>
+
+    <div id="iscr-ok" class="ok" hidden>
+      <h2 tabindex="-1" id="ok-titolo">Sei nel maglione,</h2>
+      <span class="ricamo" id="ok-nome"></span>
+      <p class="sotto" style="margin-top:10px">Questo è il tuo link personale. È solo tuo: ti serve per tornare qui, scrivere la lista dei desideri e scoprire chi hai pescato.</p>
+      <code class="link-box px" id="link-personale"></code>
+      <div class="azioni">
+        <button class="btn px" type="button" id="copia">
+          <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 3h6v6H3zM4 4v4h4V4zM1 1h6v1H2v5H1z"/></svg>
+          <span>Copia</span></button>
+        <button class="btn verde px" type="button" id="home">
+          <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 1h2v3h3v2H6v3H4V6H1V4h3z"/></svg>
+          <span>Aggiungi alla Home</span></button>
+        <a class="btn rosso px tutta" id="apri">Apri la tua pagina</a>
+      </div>
+      <p class="salva">Salvalo: è la tua chiave. Se lo perdi, devi chiederne uno nuovo a chi organizza.</p>
+      <p class="vh" aria-live="polite" id="annuncio"></p>
+    </div>
+  </section>
+</main>
+<span class="fascia indietro fondo" data-fascia="renne" aria-hidden="true"></span>
+
+<dialog id="dlg-home" class="px" aria-labelledby="dlg-t">
+  <h2 id="dlg-t">Aggiungi alla Home</h2>
+  <p>Prima apri la tua pagina, così l'icona porta lì e non qui.</p>
+  <p><b>iPhone (Safari)</b></p>
+  <ol><li>Tocca il pulsante Condividi in basso.</li><li>Scegli «Aggiungi alla schermata Home».</li><li>Tocca «Aggiungi».</li></ol>
+  <p><b>Android (Chrome)</b></p>
+  <ol><li>Tocca i tre puntini in alto a destra.</li><li>Scegli «Aggiungi a schermata Home».</li></ol>
+  <div class="azioni">
+    <a class="btn rosso px" id="dlg-apri">Apri la tua pagina</a>
+    <form method="dialog" style="display:contents"><button class="btn panna px">Chiudi</button></form>
+  </div>
+</dialog>
+</body>
+</html>
