@@ -12,7 +12,7 @@ html_handling = "none" # serviamo gruppo.html ecc. con il nome esatto, senza red
 [[d1_databases]]
 binding = "DB"
 database_name = "babbo-segreto"
-database_id = "00000000-0000-0000-0000-000000000000" # segnaposto: lo compila il Task 5
+database_id = "421d1ff7-91e5-4d59-9d82-d55ba869f134"
 
 [env.prova]
 vars = { CONSENTI_ORA_FINTA = "1" }
@@ -20,4 +20,4 @@ vars = { CONSENTI_ORA_FINTA = "1" }
 [[env.prova.d1_databases]]
 binding = "DB"
 database_name = "babbo-segreto-prova"
-database_id = "00000000-0000-0000-0000-000000000000" # segnaposto: lo compila il Task 5
+database_id = "6f1e1d9d-9647-4791-b4aa-c3171bd2f6cf"
