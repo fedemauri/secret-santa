@@ -11,7 +11,7 @@ async function carica() {
   const r = await api('/api/admin', { h: H });
   if (r.stato !== 200) return fermo(main, r.stato);
   // solo questi campi: il pannello non mostra mai chi ha pescato chi
-  const { iscrizioniAperte, regole, codiceGruppo, contatori } = r.dati;
+  const { iscrizioniAperte, regole, codiceGruppo, contatori, rivelazione } = r.dati;
   ({ fase, persone, esclusioni } = r.dati);
   main.removeAttribute('aria-busy');
   $('#colonne').hidden = false;
@@ -47,6 +47,7 @@ async function carica() {
   $('#rifai-box').hidden = fase !== 'gioco';
   if (prima) mostraEsclusioni();
   else mostraContatori(contatori);
+  serata(rivelazione);
 
   if (!regoleCaricate) { // non sovrascrivere quello che si sta scrivendo dopo un'altra azione
     for (const k of ['budget', 'quando', 'dove', 'testo']) $('#' + k).value = regole[k] ?? '';
@@ -156,6 +157,46 @@ function mostraContatori(c) {
     li.append(num, ` su ${n} ${k === 1 ? uno : tanti}`);
     return li;
   }));
+}
+
+/* ===== La serata: chiusura delle ipotesi e rivelazione sul televisore ===== */
+const RIVELA = location.pathname.replace(/\/$/, '') + '/rivela';
+const SERATA = {
+  gioco: ['Ipotesi aperte', 'Quando siete tutti insieme, chiudi le ipotesi: nessuno potrà più cambiare la sua.'],
+  ipotesi_chiuse: ['Ipotesi chiuse', 'Apri il televisore e avvia la rivelazione: una persona alla volta, poi la classifica.'],
+  rivelazione: ['Rivelazione in corso', ''],
+  finito: ['Finita', 'Le pagine personali mostrano a tutti il proprio Babbo e la classifica.'],
+};
+function serata(riv) {
+  $('#serata').hidden = !SERATA[fase];
+  if (!SERATA[fase]) return;
+  const [stato, testo] = SERATA[fase];
+  $('#serata-stato').textContent = stato;
+  $('#serata-testo').textContent = fase === 'rivelazione'
+    ? `Sul televisore: ${riv.indice < 0 ? 'non è ancora uscito nessuno' : `persona ${riv.indice + 1} di ${riv.totale}`}. Se hai chiuso quella pagina, riprendila da qui.`
+    : testo;
+  $('#chiudi-ipotesi').hidden = fase !== 'gioco';
+  $('#avvia-riv').hidden = fase !== 'ipotesi_chiuse';
+  const vai = $('#vai-riv');
+  vai.hidden = !['rivelazione', 'finito'].includes(fase);
+  vai.href = RIVELA;
+  vai.textContent = fase === 'finito' ? 'Rivedi la classifica' : 'Riprendi la rivelazione';
+}
+$('#chiudi-ipotesi').onclick = async () => {
+  if (!(await chiedi(conferma, 'Chiudere le ipotesi adesso? Da qui in poi nessuno può più cambiare la sua.', 'Chiudi le ipotesi'))) return;
+  await azioneSerata('/api/admin/ipotesi/chiudi', $('#chiudi-ipotesi'), 'Ipotesi non chiuse');
+};
+$('#avvia-riv').onclick = async () => {
+  if (!(await chiedi(conferma, 'Avviare la rivelazione? Si apre la pagina per il televisore: a ogni tocco una persona, prima la sua ipotesi e poi il vero Babbo.', 'Avvia'))) return;
+  if (await azioneSerata('/api/admin/rivelazione/avvia', $('#avvia-riv'), 'Rivelazione non avviata')) location.assign(RIVELA);
+};
+async function azioneSerata(percorso, btn, prima) {
+  btn.disabled = true;
+  const x = await api(percorso, { metodo: 'POST', corpo: {}, h: H });
+  btn.disabled = false;
+  $('#serata-err').textContent = x.stato === 200 ? '' : msgErrore(x, prima);
+  if (x.stato !== 0) carica();
+  return x.stato === 200;
 }
 
 $('#form-regole').addEventListener('submit', async (e) => {

@@ -36,6 +36,27 @@
   </div>
 
   <div class="gioco" id="gioco" hidden>
+    <section class="serata px" id="serata" aria-labelledby="t-serata" hidden>
+      <i class="in-onda" data-icona="tv" aria-hidden="true"></i>
+      <h2 id="t-serata">La rivelazione è in corso: guarda la TV!</h2>
+      <p>Il tuo Babbo si scopre lì, una persona alla volta. Qui compare dopo l'ultima.</p>
+    </section>
+
+    <section class="finale px" id="finale" aria-labelledby="t-finale" hidden>
+      <h2 id="t-finale">Il tuo Babbo era…</h2>
+      <p class="slot-nome" id="fin-nome" aria-hidden="true"></p>
+      <p class="fin-elfo">Si faceva chiamare <b id="fin-elfo"></b>.</p>
+      <p class="verdetto px" id="fin-verdetto" hidden></p>
+      <p class="vh" aria-live="polite" id="fin-annuncio"></p>
+    </section>
+
+    <section class="record" id="fin-classifica" aria-labelledby="t-record" hidden>
+      <h2 id="t-record">Tabella dei record</h2>
+      <p class="sotto">Un punto a chi ha indovinato il suo Babbo, uno a ogni Babbo che nessuno ha scoperto.</p>
+      <p class="mio-posto" id="mio-posto"></p>
+      <ol class="tabella px" id="fin-tabella"></ol>
+    </section>
+
     <div class="schede px" role="tablist" aria-label="Le tue due parti" data-sel="0">
       <span class="cursore" aria-hidden="true"></span>
       <button type="button" role="tab" id="tab-0" aria-controls="p-dest" aria-selected="true">Il tuo destinatario<span class="pallino" role="img" aria-label=", nuovi messaggi" hidden></span></button>
@@ -76,6 +97,16 @@
           <ul class="messaggi" role="log" aria-labelledby="c-babbo"></ul>
           <form class="chat-form" novalidate><label class="vh" for="in-babbo">Messaggio al tuo Babbo</label><input class="ingresso px" id="in-babbo" maxlength="500" autocomplete="off" enterkeyhint="send"><button class="btn rosso px">Invia</button></form>
           <p class="errore" role="alert"></p>
+        </div>
+        <div class="toppa px" id="ipotesi-box" hidden>
+          <fieldset class="ipotesi" id="ipotesi">
+            <legend>Secondo te chi è <span data-elfo-babbo></span>?</legend>
+            <div class="scelte" id="scelte"></div>
+          </fieldset>
+          <p class="salvata" id="ip-salvata" aria-live="polite"></p>
+          <p class="errore" id="ip-err" role="alert"></p>
+          <p class="aiuto" id="ip-aiuto">Un punto se indovini. Puoi cambiare idea fino a quando chi organizza chiude le ipotesi, la sera dello scambio.</p>
+          <p class="chiusa" id="ip-chiusa" hidden></p>
         </div>
       </section>
     </div>

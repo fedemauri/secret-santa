@@ -254,6 +254,102 @@ select.ingresso{appearance:none;background-image:linear-gradient(45deg,transpare
 .contatori{list-style:none;margin:6px 0 16px;padding:0;display:grid;gap:10px}
 .toppa .sotto + h3{margin-top:10px}
 
+/* ===== Fase 3: indovina chi è il tuo Babbo ===== */
+.ipotesi{margin:0;padding:0;border:0;min-width:0}
+.ipotesi legend{font:700 22px/1.2 var(--f-testo);color:var(--verde);padding:0;margin-bottom:12px;overflow-wrap:anywhere}
+.scelte{display:flex;flex-wrap:wrap;gap:14px}
+.scelte label{position:relative}
+.scelte input{position:absolute;opacity:0;width:1px;height:1px}
+.scelte span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:var(--lana-bianca);cursor:pointer;font-weight:600;--b:var(--verde)}
+.scelte input:checked + span{background:var(--rosso);color:var(--panna);--b:var(--rosso-scuro);animation:scatta .3s steps(2)}
+.scelte input:focus-visible + span{outline:3px solid var(--verde);outline-offset:6px}
+.salvata{font-weight:700;color:var(--verde);margin:14px 0 0;min-height:1.4em}
+.chiusa{margin:0;font-size:19px;overflow-wrap:anywhere}
+.chiusa b{color:var(--rosso)}
+
+/* la sera: "guarda la TV" mentre si svela, poi il finale con lo slot */
+.serata{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;background:var(--verde-scuro);color:var(--panna);padding:18px;margin:0 0 24px;--b:var(--oro)}
+.serata h2{font-size:clamp(15px,3.6vw,20px);line-height:1.5;color:var(--oro)}
+.serata p{grid-column:2;margin:0}
+.in-onda{grid-row:span 2;display:block;width:60px;height:50px;background:var(--img) 0 0/100% 100% no-repeat;image-rendering:pixelated;animation:saltella 1s steps(2) infinite}
+.finale{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;background:var(--verde-scuro);color:var(--panna);padding:24px 16px 26px;margin:0 0 28px;--b:var(--oro)}
+.finale h2{font-size:clamp(18px,5vw,30px);color:var(--oro);text-shadow:3px 3px 0 var(--rosso-scuro)}
+.fin-elfo{margin:0;font-size:20px}
+.fin-elfo b{color:var(--oro)}
+.slot-nome{margin:0;display:grid;place-items:center;max-width:100%;min-height:2.6em;overflow-wrap:anywhere;font:400 clamp(22px,7vw,52px)/1.25 var(--f-pixel);color:var(--panna)}
+.gira .slot-nome{color:var(--oro);opacity:.85}
+.vinto .slot-nome{color:var(--oro);text-shadow:5px 5px 0 var(--rosso);animation:vinto .9s steps(1) 3}
+@keyframes vinto{50%{color:var(--panna);text-shadow:5px 5px 0 var(--verde)}}
+.verdetto{display:inline-block;max-width:100%;margin:0;padding:12px 18px;font:400 clamp(13px,3.4vw,20px)/1.5 var(--f-pixel);overflow-wrap:anywhere}
+.verdetto.si{background:var(--oro);color:var(--inchiostro);--b:var(--inchiostro)}
+.verdetto.no{background:var(--rosso);color:var(--panna);--b:var(--panna)}
+.vinto .verdetto,.entra{animation:compari .36s steps(3) both}
+.verdetto.coperto{visibility:hidden}
+
+/* tabella dei record da sala giochi */
+.record{margin:0 0 28px}
+.record h2{font-size:clamp(20px,5vw,34px);color:var(--oro);margin:0 0 8px;text-shadow:4px 4px 0 var(--rosso-scuro)}
+.record .sotto{margin:0 0 10px}
+.mio-posto{margin:0 0 16px;font-weight:700;font-size:20px}
+.tabella{list-style:none;margin:0;padding:14px 12px;display:grid;gap:4px;background:var(--verde-scuro);color:var(--panna);text-align:left;--b:var(--panna)}
+.tabella li{display:grid;grid-template-columns:2.4em 3.6em 1fr auto;align-items:center;gap:10px;padding:8px 6px;animation:compari .3s steps(3) both;animation-delay:var(--d)}
+.tabella .pos,.tabella .sigla,.tabella .pt{font-family:var(--f-pixel);font-size:clamp(12px,3vw,18px)}
+.tabella .sigla{color:var(--oro)}
+.tabella .chi-r{min-width:0;font-weight:700;font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.tabella small{display:block;font-weight:400;font-size:15px;opacity:.9}
+.tabella .pt{text-align:right;white-space:nowrap}
+.tabella .pt small{display:inline;font-family:var(--f-testo);margin-left:4px}
+.tabella li.primo{background:var(--rosso)}
+.tabella li.primo .pos,.tabella li.primo .pt{animation:lampeggia 1s steps(1) 6}
+.tabella li.io{box-shadow:inset 0 0 0 4px var(--oro)}
+@media (max-width:400px){ .tabella li{grid-template-columns:2.4em 1fr auto} .tabella .sigla{display:none} }
+
+/* ===== Rivelazione sul televisore (anche telefono girato): tutto in uno schermo, misure su larghezza e altezza ===== */
+body.tv-pag{--s:min(8px,.7vh);--lato:clamp(16px,3vw,56px);display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:0 var(--lato);
+  cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.tv-pag .fascia{margin:0 calc(-1*var(--lato))}
+.tv{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:1600px;margin:0 auto;padding-bottom:min(3vh,28px)}
+.tv-testa{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;width:100%;margin:min(2.4vh,22px) 0 0}
+.tv-testa h1{font-size:clamp(13px,min(1.6vw,3vh),30px);color:var(--oro);text-shadow:3px 3px 0 var(--verde-scuro)}
+.vite{display:flex;align-items:center;gap:14px;margin:0 0 0 auto;font-weight:700;font-size:clamp(16px,min(1.5vw,3vh),30px)}
+.pips{display:flex;flex-wrap:wrap;gap:6px}
+.pips i{width:clamp(10px,.8vw,18px);aspect-ratio:1;background:rgba(244,233,208,.25)}
+.pips i.fatto{background:var(--oro)}
+.pips i.ora{background:var(--rosso-vivo);box-shadow:0 0 0 3px var(--panna);animation:lampeggia 1s steps(1) infinite}
+.palco{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;padding:min(2vh,20px) 0}
+.palco > div{width:100%;display:flex;flex-direction:column;align-items:center}
+.tv-titolo{margin:0 0 min(2vh,20px);font:400 clamp(24px,min(5vw,9vh),110px)/1.3 var(--f-pixel);color:var(--panna);text-shadow:6px 6px 0 var(--verde-scuro)}
+.tv-nome{margin:0 0 min(1.6vh,14px);max-width:100%;overflow-wrap:anywhere;font:400 clamp(24px,min(5.2vw,10vh),110px)/1.25 var(--f-pixel);text-shadow:6px 6px 0 var(--verde-scuro)}
+.pensava{margin:0;font-size:clamp(18px,min(2.6vw,5vh),54px);line-height:1.3;overflow-wrap:anywhere}
+.pensava b{color:var(--oro)}
+.slot{width:min(100%,1200px);margin:min(3vh,32px) 0 min(2.4vh,22px);padding:min(2vh,20px) 14px min(2.4vh,24px);background:var(--verde-scuro);--b:var(--oro)}
+.slot .elfo{margin:0 0 6px;font-size:clamp(17px,min(2vw,4vh),40px)}
+.tv-pag .slot-nome{min-height:1.5em;font-size:clamp(22px,min(4.6vw,9vh),100px)}
+.tv-pag .verdetto{font-size:clamp(13px,min(1.9vw,3.8vh),40px)}
+#tv-msg .btn{margin-top:min(3vh,28px)}
+.tv-comandi{display:flex;flex-direction:column;align-items:center}
+.tv-comandi .btn{min-height:clamp(50px,7vh,84px);padding:0 1.6em;font-size:clamp(18px,min(1.8vw,3.4vh),34px)}
+.aiuto-tv{margin:min(1.6vh,14px) 0 0;font-size:clamp(14px,min(1.1vw,2.4vh),22px);opacity:.85}
+.auguri{margin:min(3vh,28px) 0 0;font:400 clamp(20px,min(3.6vw,7vh),72px)/1.3 var(--f-pixel);color:var(--oro);text-shadow:5px 5px 0 var(--rosso)}
+.tv-pag .record{width:min(100%,1300px);margin:0}
+.tv-pag .record h2{font-size:clamp(20px,min(3.4vw,6.5vh),70px);margin:0 0 6px;text-shadow:5px 5px 0 var(--rosso)}
+.tv-pag .record .sotto{font-size:clamp(15px,min(1.3vw,2.6vh),26px)}
+.tv-pag .tabella{width:100%}
+.tv-pag .tabella li{padding:min(.8vh,8px) 8px}
+.tv-pag .tabella .pos,.tv-pag .tabella .sigla,.tv-pag .tabella .pt{font-size:clamp(13px,min(1.5vw,3vh),30px)}
+.tv-pag .tabella .chi-r{font-size:clamp(17px,min(1.6vw,3.2vh),32px)}
+.tv-pag .tabella small{font-size:clamp(14px,min(1.1vw,2.2vh),22px)}
+@media (min-width:1000px){ .tabella.due{grid-auto-flow:column;grid-template-rows:repeat(var(--righe),auto);grid-template-columns:1fr 1fr;column-gap:28px} }
+@media (max-height:500px){ /* telefono girato */
+  .aiuto-tv,.tv-testa h1{display:none}
+  .tv-testa{margin-top:6px}
+  .palco{padding:4px 0}
+  .slot{margin:8px 0}
+  .tv-pag .verdetto{padding:6px 12px}
+  .tv-comandi .btn{min-height:44px}
+  .tv{padding-bottom:8px}
+}
+
 @media (min-width:760px){
   .pacco{--g:13px}
 }

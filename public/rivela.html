@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#174A29">
+<title>Secret Santa, la rivelazione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/stile.css">
+<script type="module" src="/rivela.js"></script>
+</head>
+<body class="verde tv-pag">
+<span class="fascia" data-fascia="abeti" aria-hidden="true"></span>
+<main class="tv" id="main" aria-busy="true">
+  <header class="tv-testa">
+    <h1>La grande rivelazione</h1>
+    <p class="vite"><span id="tv-giocatore"></span><span class="pips" id="pips" aria-hidden="true"></span></p>
+    <button class="btn panna piccolo px" type="button" id="schermo" hidden>Schermo intero</button>
+  </header>
+
+  <section class="palco">
+    <div id="tv-intro" hidden>
+      <p class="tv-titolo">Chi c'era dietro gli elfi?</p>
+      <p class="pensava" id="intro-testo"></p>
+    </div>
+
+    <div id="tv-persona" hidden>
+      <p class="tv-nome" id="tv-nome"></p>
+      <p class="pensava" id="tv-pensava"></p>
+      <div class="slot px" id="slot">
+        <p class="elfo" id="tv-elfo"></p>
+        <p class="slot-nome" id="slot-nome" aria-hidden="true"></p>
+      </div>
+      <p class="verdetto px coperto" id="tv-verdetto">&nbsp;</p>
+    </div>
+
+    <div class="record" id="tv-classifica" hidden>
+      <h2>Tabella dei record</h2>
+      <p class="sotto">Un punto a chi ha indovinato il suo Babbo, uno a ogni Babbo che nessuno ha scoperto.</p>
+      <ol class="tabella px" id="tabella"></ol>
+      <p class="auguri">Buon Natale!</p>
+    </div>
+
+    <div id="tv-msg" hidden>
+      <p class="tv-titolo" id="msg-titolo"></p>
+      <p class="pensava" id="msg-testo"></p>
+      <a class="btn px" id="msg-link" hidden>Torna al pannello</a>
+    </div>
+  </section>
+
+  <div class="tv-comandi">
+    <button class="btn px" type="button" id="tv-avanti">Comincia</button>
+    <p class="aiuto-tv" id="aiuto-tv">Tocca lo schermo, oppure premi la barra spaziatrice o la freccia a destra.</p>
+  </div>
+  <p class="vh" aria-live="polite" id="tv-annuncio"></p>
+</main>
+<div class="lampo" id="lampo" aria-hidden="true"></div>
+</body>
+</html>

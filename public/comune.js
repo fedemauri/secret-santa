@@ -1,5 +1,7 @@
 // Parti comuni alle pagine: lana a pixel, neve, chiamate all'API, date e regole.
 export const $ = (s, el = document) => el.querySelector(s);
+export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+export const el = (tag, classe, testo) => Object.assign(document.createElement(tag), classe ? { className: classe } : {}, testo === undefined ? {} : { textContent: testo });
 export const RM = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* ===== Lana a pixel: ogni carattere di una bitmap diventa una maglia a V in SVG ===== */
@@ -38,6 +40,8 @@ const ICONE = {
   moneta: () => maglia(['..gggg..', '.gggggg.', 'gggddggg', 'ggdggggg', 'ggdggggg', 'gggddggg', '.gggggg.', '..gggg..'], { g: C.oro, d: C.oroScuro }),
   calendario: () => maglia(['.d....d.', 'rrrrrrrr', 'rrrrrrrr', 'cccccccc', 'cdcdcdcc', 'cccccccc', 'cdcdcccc', 'cccccccc'], { r: C.rossoVivo, c: C.panna, d: C.inchiostro }),
   casa: () => maglia(['...rr...', '..rrrr..', '.rrrrrr.', 'rrrrrrrr', '.cccccc.', '.cggcoc.', '.cggccc.', '.cggccc.'], { r: C.rossoVivo, c: C.panna, g: C.oroScuro, o: C.oro }),
+  tv: () => maglia(['...k....k...', '....k..k....', '.....kk.....', 'rrrrrrrrrrrr', 'rsssssssrrgr', 'rsosssssrrrr', 'rsssssssrrgr', 'rssssssorrrr', 'rrrrrrrrrrrr', '.r........r.'],
+    { k: C.panna, r: C.rossoVivo, s: C.oro, o: C.bianco, g: C.panna }),
   pacco: () => maglia([
     '....g......g....', '...gGg....gGg...', '...g.gg..gg.g...', '....g.gggg.g....', '.....gggggg.....',
     'rrrrrrrggrrrrrrr', 'rcrrrrrggrrrrrrr', 'RRRRRRRggRRRRRRR', '.rrrrrrggrrrrrR.', '.rcrrrrggrrrrrR.',
@@ -165,4 +169,49 @@ export function chiedi(dlg, testo, si) {
   dlg.returnValue = '';
   dlg.showModal();
   return new Promise((ok) => dlg.addEventListener('close', () => ok(dlg.returnValue === 'si'), { once: true }));
+}
+
+/* ===== Esplosione a 8 bit: quadratini che saltano a scatti; dentro un dialogo aperto, se serve stare sopra a tutto ===== */
+export function esplosione(dove, n = 56, dentro = document.body) {
+  if (RM.matches) return;
+  const r = dove.getBoundingClientRect(), col = [C.oro, C.panna, C.rossoVivo, C.bianco, '#3E9B5A'];
+  for (let i = 0; i < n; i++) {
+    const s = el('span', 'scheggia'), lato = [8, 12, 16][i % 3];
+    Object.assign(s.style, { width: lato + 'px', height: lato + 'px', background: col[i % col.length],
+      left: r.left + r.width / 2 - lato / 2 + 'px', top: r.top + r.height / 2 - lato / 2 + 'px' });
+    dentro.append(s);
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.3, d = 110 + Math.random() * 200;
+    const dx = Math.round((Math.cos(a) * d) / 8) * 8, dy = Math.round((Math.sin(a) * d) / 8) * 8;
+    s.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px)`, opacity: 1, offset: 0.7 }, { transform: `translate(${dx}px,${dy + 64}px)`, opacity: 0 }],
+      { duration: 1100 + Math.random() * 500, easing: 'steps(9, end)' }).onfinish = () => s.remove();
+  }
+}
+
+/* ===== Slot da sala giochi: i nomi girano, rallentano e si fermano sul vero (~3 s); fatto() alla fine ===== */
+export function slot(nodo, nomi, vero, fatto) {
+  if (RM.matches || nomi.length < 2) { nodo.textContent = vero; return fatto(); }
+  let k = 0, attesa = 55, j = Math.floor(Math.random() * nomi.length);
+  const tick = () => {
+    if (++k > 16) { nodo.textContent = vero; return fatto(); }
+    nodo.textContent = nomi[j++ % nomi.length];
+    setTimeout(tick, (attesa *= 1.14));
+  };
+  tick();
+}
+
+/* ===== Tabella dei record: posto a pari merito, sigla da sala giochi, perché dei punti ===== */
+const sigla = (n) => { const [a, b] = n.toUpperCase().split(' '); return b ? a[0] + b.slice(0, 2) : a.slice(0, 3); };
+export function tabellaRecord(ol, classifica, mio) {
+  ol.replaceChildren(...classifica.map((p, i) => {
+    const pos = 1 + classifica.filter((q) => q.punti > p.punti).length;
+    const li = el('li', [pos === 1 && 'primo', p.id === mio && 'io'].filter(Boolean).join(' '));
+    li.style.setProperty('--d', i * 0.18 + 's');
+    const perche = [p.indovinato && 'ha indovinato il suo Babbo', p.babboPerfetto && 'Babbo perfetto'].filter(Boolean).join(' e ')
+      || 'nessun punto, sarà per l\'anno prossimo';
+    const s = el('span', 'sigla', sigla(p.nome)); s.setAttribute('aria-hidden', 'true');
+    const chi = el('span', 'chi-r', p.nome); chi.append(el('small', '', perche));
+    const pt = el('span', 'pt', String(p.punti)); pt.append(el('small', '', p.punti === 1 ? 'punto' : 'punti'));
+    li.append(el('span', 'pos', pos + '°'), s, chi, pt);
+    return li;
+  }));
 }

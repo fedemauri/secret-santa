@@ -21,7 +21,8 @@ async function pannello() {
   const t = await (await adm('', 'GET', undefined)).text(), j = JSON.parse(t);
   assert.deepEqual(Object.keys(j).sort(), ['codiceGruppo', 'contatori', 'esclusioni', 'fase', 'iscrizioniAperte', 'persone', 'regole', 'rivelazione']);
   for (const p of j.persone) assert.deepEqual(Object.keys(p).sort(), ['id', 'nome']);
-  assert.ok(!/babbo|destinatario|ordine|passo|classifica|"ipotesi"/i.test(t), t);
+  const senzaRegole = JSON.stringify({ ...j, regole: undefined }); // le regole sono testo libero di chi organizza
+  assert.ok(!/babbo|destinatario|ordine|passo|classifica|"ipotesi"/i.test(senzaRegole), senzaRegole);
   return j;
 }
 
@@ -34,6 +35,9 @@ test('setup: gruppo vuoto, 4 persone in ciclo fisso', async () => {
   sql("DELETE FROM impostazioni WHERE chiave = 'rivelazione'");
   sql("UPDATE impostazioni SET valore = 'iscrizioni' WHERE chiave = 'fase'");
   sql("UPDATE impostazioni SET valore = '1' WHERE chiave = 'iscrizioni_aperte'");
+  // testo libero di chi organizza: può contenere le parole che il controllo delle fughe cerca
+  sql("UPDATE impostazioni SET valore = ? WHERE chiave = 'regole'",
+    JSON.stringify({ budget: '', quando: '2026-12-22T20:30', dove: '', testo: 'Chi è il tuo Babbo? Lo scopri con la classifica.' }));
   for (const n of ['Giulia Alfa', 'Marco Beta', 'Sara Gamma', 'Luca Delta']) P.push({ ...(await iscrivi(n)), nome: n });
   assert.equal((await adm('/estrazione')).status, 200);
   const elfi = new Map(sql('SELECT babbo, elfo FROM abbinamenti').map((r) => [r.babbo, r.elfo]));

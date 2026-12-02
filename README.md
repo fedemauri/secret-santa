@@ -8,10 +8,24 @@ semplice, senza build e senza dipendenze npm.
 | Indirizzo | Chi | Cosa |
 |---|---|---|
 | `/<CODICE_GRUPPO>` | tutti | regole e iscrizione; dopo l'iscrizione il link personale |
-| `/p/<token>` | ognuno | la propria pagina (regole, conto alla rovescia, lista dei desideri) |
-| `/admin/<ADMIN_TOKEN>` | chi organizza | pannello: iscritti, regole, iscrizioni aperte o chiuse, link perso |
+| `/p/<token>` | ognuno | la propria pagina: regole, conto alla rovescia, liste dei desideri, chat, indizi, l'ipotesi sul proprio Babbo; dopo la rivelazione il proprio Babbo e la classifica |
+| `/admin/<ADMIN_TOKEN>` | chi organizza | pannello: iscritti, regole, iscrizioni, estrazione, link perso, la serata (chiudi le ipotesi, avvia la rivelazione) |
+| `/admin/<ADMIN_TOKEN>/rivela` | il televisore | la rivelazione: una persona per tocco, poi la classifica |
 
 Nel pannello non c'è mai chi ha pescato chi: solo nomi e contatori.
+
+## La sera dello scambio (22/12)
+
+1. Dal pannello, quando siete tutti insieme: **Chiudi le ipotesi**. Da lì nessuno cambia più la sua.
+2. **Avvia la rivelazione**: si apre la pagina per il televisore (o un telefono girato). *Schermo intero* in alto a
+   destra, dove il browser lo permette.
+3. A ogni tocco, barra spaziatrice o freccia a destra: prima il nome e la sua ipotesi, poi lo slot gira e si ferma sul
+   vero Babbo, poi la persona dopo. Alla fine la tabella dei record.
+4. Se la pagina si chiude o si ricarica, si riprende dal pannello (*Riprendi la rivelazione*): torna sulla persona a
+   cui eravate, col Babbo ancora coperto. Un doppio tocco non salta nessuno.
+
+Durante la rivelazione le pagine personali dicono solo «guarda la TV»: il proprio Babbo compare lì dopo l'ultima
+persona, con la classifica.
 
 ## Provare in locale
 
@@ -30,6 +44,7 @@ wrangler d1 migrations apply DB --local --persist-to "$STATO"
 wrangler dev --port 8787 --persist-to "$STATO" --var ADMIN_TOKEN:admin-prova --var CODICE_GRUPPO:gruppo-prova
 # gruppo:  http://127.0.0.1:8787/gruppo-prova
 # pannello: http://127.0.0.1:8787/admin/admin-prova
+# televisore: http://127.0.0.1:8787/admin/admin-prova/rivela
 node scripts/finti.mjs http://127.0.0.1:8787 gruppo-prova 10   # 10 iscritti finti, stampa i loro link
 ```
 
@@ -72,7 +87,7 @@ wrangler deploy
 
 L'ambiente `prova` ha `CONSENTI_ORA_FINTA=1` (data finta per gli indizi nei test); la produzione no.
 
-## Spegnere (entro il 31/01/2027)
+## Spegnere (entro il 31/01/2027, promemoria)
 
 Finito il gioco si cancella tutto, Worker e database, in tutti e due gli ambienti:
 
