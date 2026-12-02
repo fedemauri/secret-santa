@@ -57,6 +57,7 @@ async function salva() {
     salvata = v;
   }
   inVolo = false;
+  segna(salvata); // le scelte possono essere state ridisegnate (un ritiro) mentre si salvava
   scritta();
 }
 

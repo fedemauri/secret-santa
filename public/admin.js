@@ -214,4 +214,6 @@ $('#form-regole').addEventListener('submit', async (e) => {
   setTimeout(() => { btn.textContent = 'Salva le regole'; $('#regole-ok').textContent = ''; }, 1800);
 });
 
+// il pannello non si aggiorna da solo: tornando qui dalla pagina del televisore si rilegge a che punto è la rivelazione
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && fase === 'rivelazione') carica(); });
 carica();

@@ -8,6 +8,8 @@ vestiPagina();
 // indice: l'ultima persona uscita (-1 nessuna), come la conosce il server; occupato: richiesta o animazione in corso
 let indice = -1, totale = 0, nomi = [], passo = null, svelato = false, fine = false, occupato = false;
 
+// pagina ferma (link sbagliato, niente rete all'apertura): i tocchi non chiamano più l'API
+const ferma = (stato) => { fine = true; fermo(main, stato); };
 const vedi = (id) => ['#tv-intro', '#tv-persona', '#tv-classifica', '#tv-msg'].forEach((s) => { $(s).hidden = s !== id; });
 const annuncia = (t) => { $('#tv-annuncio').textContent = t; };
 const aiuto = (t) => { $('#aiuto-tv').textContent = t || 'Tocca lo schermo, oppure premi la barra spaziatrice o la freccia a destra.'; };
@@ -120,11 +122,11 @@ async function avanti() {
   const x = await api('/api/admin/rivelazione/avanti', { metodo: 'POST', corpo: { indice }, h: H });
   if (x.stato === 200 && x.dati?.passo) { indice++; mostraPasso(x.dati.passo); }
   else if (x.stato === 200 && x.dati?.classifica) classifica(x.dati.classifica, true);
-  else if (x.stato === 403) fermo(main, 403);
+  else if (x.stato === 403) ferma(403);
   else {
     // 409: un altro schermo è andato avanti, o un tocco è arrivato due volte; si riparte da quello che sa il server
     const s = x.stato === 409 ? await sincronizza() : x.stato;
-    if (s === 403) fermo(main, 403);
+    if (s === 403) ferma(403);
     else if (s !== 200) aiuto(s ? 'Qualcosa non è andato: tocca di nuovo per riprovare.' : 'Niente rete: controlla il Wi-Fi e tocca di nuovo.');
   }
   occupato = false;
@@ -142,5 +144,12 @@ sch.hidden = !document.fullscreenEnabled; // l'iPhone non lo permette: lì basta
 sch.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
 document.addEventListener('fullscreenchange', () => { sch.textContent = document.fullscreenElement ? 'Esci dallo schermo intero' : 'Schermo intero'; });
 
+// il telefono usato come televisore non si spegne tra una persona e l'altra; il blocco cade quando la pagina si nasconde
+const sveglio = () => navigator.wakeLock?.request('screen').catch(() => {});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sveglio(); });
+sveglio();
+
+occupato = true; // un tocco durante il primo caricamento manderebbe avanti con un indice non ancora letto
 const s = await sincronizza();
-if (s !== 200) fermo(main, s);
+occupato = false;
+if (s !== 200) ferma(s);
