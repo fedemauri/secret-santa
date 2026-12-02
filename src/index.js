@@ -1,10 +1,15 @@
 import { errore, Errore } from './http.js';
 import { leggiGruppo, iscrivi } from './api/gruppo.js';
+import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto } from './api/persona.js';
 
 // [metodo, RegExp, handler(request, env, match)]: i Task successivi aggiungono le rotte /api/*
 const rotte = [
   ['GET', /^\/api\/gruppo$/, leggiGruppo],
   ['POST', /^\/api\/iscrizione$/, iscrivi],
+  ['GET', /^\/api\/io$/, leggiIo],
+  ['POST', /^\/api\/desideri$/, aggiungiDesiderio],
+  ['DELETE', /^\/api\/desideri\/(\d+)$/, cancellaDesiderio],
+  ['POST', /^\/api\/avviso\/visto$/, avvisoVisto],
 ];
 
 const PAGINE = [

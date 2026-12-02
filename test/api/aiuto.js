@@ -1,7 +1,6 @@
 export const BASE = process.env.BASE;
 export const GRUPPO = { 'X-Gruppo': 'gruppo-prova' };
 
-// id: /api/io arriva col Task 3, per ora resta undefined
 export async function iscrivi(nome) {
   const r = await fetch(BASE + '/api/iscrizione', {
     method: 'POST',
@@ -10,5 +9,6 @@ export async function iscrivi(nome) {
   });
   if (r.status !== 201) throw new Error(`iscrizione fallita: ${r.status}`);
   const { token } = await r.json();
-  return { token, id: undefined };
+  const io = await (await fetch(BASE + '/api/io', { headers: { Authorization: 'Bearer ' + token } })).json();
+  return { token, id: io.io.id };
 }
