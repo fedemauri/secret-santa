@@ -97,6 +97,7 @@ function editor(i, giorni) {
     }
     err.textContent = '';
     bozze.delete(i.giorno);
+    i.testo = testo || null; // la lista che i click sulle caselle ridisegnano resta aggiornata fino al prossimo giro
     ta.dataset.salvato = ta.value = testo; aggiornaSegno(i.giorno, testo); conta.textContent = `${testo.length}/280`;
     btn.textContent = testo ? 'Salvato!' : 'Tolto';
     $('#annuncio').textContent = testo ? 'Indizio salvato' : 'Indizio tolto';
