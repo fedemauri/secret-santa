@@ -43,8 +43,12 @@ async function instrada(request, env) {
   else if (pathname === '/stile.css' || /^\/[\w-]+\.js$/.test(pathname)) pagina = pathname;
   else for (const [re, file] of PAGINE) if (re.test(pathname)) pagina = file;
 
-  if (!pagina) return errore(404, 'Non trovato');
-  return env.ASSETS.fetch(new Request(new URL(pagina, url), request));
+  const asset = (file, stato) => env.ASSETS.fetch(new Request(new URL(file, url), request))
+    .then((r) => (stato ? new Response(r.body, { status: stato, headers: r.headers }) : r));
+  if (pathname === '/') return asset('/home.html');
+  if (!pagina) return asset('/home.html', 404); // pagina base, anche per i percorsi sbagliati
+  const r = await asset(pagina);
+  return r.status === 404 ? asset('/home.html', 404) : r;
 }
 
 export default {

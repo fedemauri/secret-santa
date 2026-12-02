@@ -3,7 +3,7 @@
 set -u
 cd "$(dirname "$0")/.."
 STATO=$(mktemp -d)
-PORTA=8788
+PORTA=${PORTA:-8788}
 BASE=http://127.0.0.1:$PORTA
 PID=
 trap 'kill $PID 2>/dev/null; wait $PID 2>/dev/null; rm -rf "$STATO"' EXIT

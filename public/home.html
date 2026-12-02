@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#B3202A">
+<title>Secret Santa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/stile.css">
+<style>
+.passi{counter-reset:p;list-style:none;margin:14px 0 0;padding:0;display:grid;gap:14px}
+.passi li{counter-increment:p;display:flex;gap:14px;align-items:flex-start;color:var(--inchiostro-tenue)}
+.passi li::before{content:counter(p);flex:none;width:44px;height:44px;display:grid;place-items:center;background:var(--verde);color:var(--oro);font:400 18px/1 var(--f-pixel)}
+.passi b{color:var(--inchiostro)}
+.non-esiste{margin:0 0 14px;padding:10px 14px;background:var(--oro);color:var(--inchiostro);font-weight:700}
+.conto-natale{margin:0;font:400 16px/1.6 var(--f-pixel);color:var(--oro);text-shadow:3px 3px 0 var(--rosso-scuro)}
+.conto-natale span{font-size:clamp(28px,8vw,44px);display:inline-block;animation:salta 1.2s steps(2) infinite}
+@keyframes salta{50%{transform:translateY(-6px)}}
+</style>
+<script type="module" src="/home.js"></script>
+</head>
+<body>
+<span class="fascia" data-fascia="renne" aria-hidden="true"></span>
+<main class="griglia" id="main">
+  <div class="testa">
+    <h1 class="titolo">Secret <span>Santa</span></h1>
+    <p class="sottotitolo">Il maglione degli amici di sempre, Natale 2026</p>
+    <p class="conto-natale" id="natale" hidden></p>
+  </div>
+
+  <section class="toppa px" aria-labelledby="t-cose">
+    <p class="non-esiste" id="non-esiste" role="status" hidden>Questa pagina non esiste.</p>
+    <h2 id="t-cose">Cos'è</h2>
+    <p class="sotto">Il Secret Santa di un gruppo di amici per il Natale 2026: ognuno fa un regalo a una persona sola, senza dire chi è. Qui si organizza tutto, senza email e senza password.</p>
+    <h2 style="margin-top:20px">Hai perso il tuo link?</h2>
+    <p class="sotto">Scrivi a chi organizza: ti manda un link nuovo.</p>
+    <h2 style="margin-top:20px">Non hai il link del gruppo?</h2>
+    <p class="sotto">Chiedilo a chi organizza.</p>
+  </section>
+
+  <section class="toppa px" aria-labelledby="t-come">
+    <h2 id="t-come">Come funziona</h2>
+    <ol class="passi">
+      <li><span><b>Il link del gruppo.</b> Te lo manda chi organizza.</span></li>
+      <li><span><b>Ti iscrivi</b> con nome e cognome e salvi il tuo link personale.</span></li>
+      <li><span><b>Dopo l'estrazione</b> scopri a chi fai il regalo.</span></li>
+      <li><span><b>Chat anonima</b> con il tuo Babbo e con chi riceve il tuo regalo: un indizio al giorno, e prova a indovinare chi è il tuo Babbo.</span></li>
+      <li><span><b>La sera dello scambio</b> arriva la rivelazione.</span></li>
+    </ol>
+  </section>
+</main>
+<span class="fascia indietro fondo" data-fascia="abeti" aria-hidden="true"></span>
+</body>
+</html>
