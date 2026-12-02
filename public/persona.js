@@ -62,7 +62,7 @@ function gioco(d, avviso) {
   desideriDest(de.desideri);
   aggiornaChat('destinatario', de.chat, de.nonLetti, (m) => (m.mio ? mioElfo : nome1(de.nome)));
   aggiornaChat('babbo', babbo.chat, babbo.nonLetti, (m) => (m.mio ? nome1(io.nome) : babbo.elfo));
-  indiziBabbo(babbo.indizi, indiziMiei.map((i) => i.giorno), indiziMiei.filter((i) => !i.sbloccato).length);
+  indiziBabbo(babbo.indizi, indiziMiei.map((i) => i.giorno), indiziMiei.filter((i) => !i.sbloccato).map((i) => i.giorno));
   indiziPerDest(indiziMiei, de.nome);
   ipotesi(d);
   scoperta(io.id, de.nome, mioElfo);
