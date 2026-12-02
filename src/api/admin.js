@@ -1,6 +1,6 @@
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
-import { impostazione, statoAbbinamenti, applicaAbbinamenti, statoFinale, guardia, StatoCambiato } from '../db.js';
+import { impostazione, statoAbbinamenti, applicaAbbinamenti, statoFinale, batchConGuardia } from '../db.js';
 import { estrai, rimuovi, rndSicuro } from '../estrazione.js';
 import { adesso, giornoRoma } from '../tempo.js';
 
@@ -108,19 +108,13 @@ export async function annullaEstrazione(request, env) {
   await leggiJson(request);
   const stato = await statoAbbinamenti(env);
   if (stato.fase !== 'gioco') throw new Errore(409, 'Non adesso');
-  const s = (sql, ...v) => env.DB.prepare(sql).bind(...v);
-  const [g, v] = guardia(stato);
-  try {
-    await env.DB.batch([s(g, ...v), s('DELETE FROM abbinamenti'), s('DELETE FROM messaggi'), s('DELETE FROM indizi'), s('DELETE FROM ipotesi'),
-      s('UPDATE desideri SET preso = 0'),
-      s("UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0, avviso = 'estrazione_annullata'"),
-      s("DELETE FROM impostazioni WHERE chiave = 'data_estrazione'"),
-      s("UPDATE impostazioni SET valore = 'iscrizioni' WHERE chiave = 'fase'"),
-      s("UPDATE impostazioni SET valore = '1' WHERE chiave = 'iscrizioni_aperte'")]);
-  } catch (e) {
-    if (/CHECK constraint failed: a < b/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
-    throw e;
-  }
+  const s = (sql) => env.DB.prepare(sql);
+  await batchConGuardia(env, stato, [s('DELETE FROM abbinamenti'), s('DELETE FROM messaggi'), s('DELETE FROM indizi'), s('DELETE FROM ipotesi'),
+    s('UPDATE desideri SET preso = 0'),
+    s("UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0, avviso = 'estrazione_annullata'"),
+    s("DELETE FROM impostazioni WHERE chiave = 'data_estrazione'"),
+    s("UPDATE impostazioni SET valore = 'iscrizioni' WHERE chiave = 'fase'"),
+    s("UPDATE impostazioni SET valore = '1' WHERE chiave = 'iscrizioni_aperte'")]);
   return json({ ok: true });
 }
 

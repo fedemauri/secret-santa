@@ -143,16 +143,11 @@ $('#rifai').onclick = async () => {
 $('#annulla').onclick = async () => {
   if (!(await chiedi(conferma, 'Annullare l\'estrazione per far entrare qualcuno? Si torna alle iscrizioni e poi si rifà l\'estrazione da capo.', 'Sì, continua'))) return;
   if (!(await chiedi(conferma, 'Si perdono gli abbinamenti, tutte le chat, gli indizi, le ipotesi e le spunte «già preso». Restano gli iscritti, le liste dei desideri e le esclusioni. Non si torna indietro.', 'Annulla l\'estrazione'))) return;
-  const btn = $('#annulla');
-  btn.disabled = true;
-  const x = await api('/api/admin/estrazione/annulla', { metodo: 'POST', corpo: {}, h: H });
-  btn.disabled = false;
-  $('#annulla-err').textContent = x.stato === 200 ? '' : msgErrore(x, 'Estrazione non annullata');
-  if (x.stato !== 0) carica();
+  await estrai({}, $('#annulla'), $('#annulla-err'), 'Estrazione non annullata', '/annulla');
 };
-async function estrai(corpo, btn, err, prima) {
+async function estrai(corpo, btn, err, prima, coda = '') {
   btn.disabled = true;
-  const x = await api('/api/admin/estrazione', { metodo: 'POST', corpo, h: H }); // sempre un corpo JSON: vuoto dà 400
+  const x = await api('/api/admin/estrazione' + coda, { metodo: 'POST', corpo, h: H }); // sempre un corpo JSON: vuoto dà 400
   btn.disabled = false;
   err.textContent = x.stato === 200 ? '' : msgErrore(x, prima);
   if (x.stato !== 0) carica();

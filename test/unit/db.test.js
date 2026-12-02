@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { guardia, elfiPer, statoAbbinamenti, applicaAbbinamenti, StatoCambiato } from '../../src/db.js';
+import { annullaEstrazione } from '../../src/api/admin.js';
+import { guardia, batchConGuardia, elfiPer, statoAbbinamenti, applicaAbbinamenti, StatoCambiato } from '../../src/db.js';
 import { ELFI } from '../../src/elfi.js';
 
 function nuovoDb() {
@@ -131,4 +132,30 @@ test('applicaAbbinamenti: chi ha un Babbo nuovo perde la sua ipotesi, gli altri 
   // via 2: 1 → 3 e 3 → 1; il Babbo di 1 resta 3, quello di 3 era 2 e diventa 1
   await applicaAbbinamenti(env, stato, new Map([[1, 3], [3, 1]]), [env.DB.prepare('DELETE FROM persone WHERE id = 2')]);
   assert.deepEqual(db.prepare('SELECT persona, sospetto FROM ipotesi').all().map((r) => ({ ...r })), [{ persona: 1, sospetto: 3 }]);
+});
+
+test('batchConGuardia: stato vecchio dà StatoCambiato e non scrive; stato giusto scrive', async () => {
+  const [db] = conTre();
+  const env = envDi(db);
+  const stato = await statoAbbinamenti(env);
+  const via = [env.DB.prepare('DELETE FROM abbinamenti')];
+  db.exec("INSERT INTO persone (id, nome, nome_norm, token_hash, creata) VALUES (4, 'y', 'n4', 'h4', 't')");
+  await assert.rejects(batchConGuardia(env, stato, via), StatoCambiato);
+  assert.equal(coppie(db).length, 3);
+  await batchConGuardia(env, await statoAbbinamenti(env), via);
+  assert.equal(coppie(db).length, 0);
+});
+
+test('annullaEstrazione: un cambio arrivato dopo la lettura dà StatoCambiato', async () => {
+  const [db] = conTre();
+  const env = { ...envDi(db), ADMIN_TOKEN: 't' };
+  let letta = false;
+  const base = env.DB.batch;
+  // la prima lettura (statoAbbinamenti) è quella dell'handler: subito dopo arriva un nuovo iscritto
+  env.DB.batch = async (st) => { const r = await base(st);
+    if (!letta) { letta = true; db.exec("INSERT INTO persone (id, nome, nome_norm, token_hash, creata) VALUES (4, 'y', 'n4', 'h4', 't')"); }
+    return r; };
+  const req = new Request('http://x/', { method: 'POST', headers: { 'X-Admin': 't', 'content-type': 'application/json' }, body: '{}' });
+  await assert.rejects(annullaEstrazione(req, env), StatoCambiato);
+  assert.equal(coppie(db).length, 3);
 });

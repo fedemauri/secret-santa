@@ -40,7 +40,7 @@ function mostra(d) {
     $('#t-attesa').textContent = TITOLO_ATTESA; $('#attesa-testo').textContent = TESTO_ATTESA;
   }
   // la scoperta ricordata riguardava l'estrazione di prima: dopo un'annullata si rivede
-  if (avviso === 'estrazione_annullata') try { localStorage.removeItem('ss-scoperta-' + io.id); } catch {}
+  if (!destinatario && avviso === 'estrazione_annullata') try { localStorage.removeItem('ss-scoperta-' + io.id); } catch {}
   if (!destinatario && fase !== 'iscrizioni') {
     $('#t-attesa').textContent = 'L\'estrazione è fatta';
     $('#attesa-testo').textContent = 'Il tuo posto nel giro non è ancora pronto. Se resta così, scrivi a chi organizza.';
@@ -65,7 +65,7 @@ function gioco(d, avviso) {
   indiziBabbo(babbo.indizi, indiziMiei.filter((i) => !i.sbloccato).map((i) => i.giorno));
   indiziPerDest(indiziMiei, de.nome);
   ipotesi(d);
-  scoperta(io.id, de.nome);
+  scoperta(io.id, de.nome, mioElfo);
 }
 
 /* ----- Lista del destinatario con «già preso» ----- */
@@ -115,12 +115,12 @@ function rigaPreso(d) {
 const dlg = $('#dlg-scoperta'), arena = $('#arena'), rivela = $('#rivela'), premi = $('#premi');
 let timer = [], scopertaPer = null, chiave = null, nomeDest = null;
 const dopo = (ms, f) => timer.push(setTimeout(f, ms));
-function scoperta(id, nome) {
-  chiave = 'ss-scoperta-' + id; nomeDest = nome;
+function scoperta(id, nome, elfo) {
+  chiave = 'ss-scoperta-' + id; nomeDest = nome + '|' + elfo; // l'elfo cambia a ogni estrazione: la scoperta si rivede
   let visto = null;
   try { visto = localStorage.getItem(chiave); } catch {}
-  if (visto === nome || scopertaPer === nome) return;
-  scopertaPer = nome;
+  if (visto === nomeDest || scopertaPer === nomeDest) return;
+  scopertaPer = nomeDest;
   $('#t-sco').textContent = visto ? 'Hai un destinatario nuovo!' : 'L\'estrazione è fatta!';
   const [n1, ...resto] = nome.split(' '), righe = $$('.riga', rivela);
   righe[0].textContent = n1; righe[1].textContent = resto.join(' ');

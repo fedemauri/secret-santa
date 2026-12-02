@@ -36,6 +36,18 @@ export function guardia(stato) {
   [stato.fase, [...stato.mappa].sort((x, y) => x[0] - y[0]).map(([b, d]) => `${b}>${d}`).join(','), stato.persone.join(',')]];
 }
 
+// Il batch con la guardia in testa: un cambio arrivato dopo la lettura di `stato` dà StatoCambiato e non scrive niente.
+export async function batchConGuardia(env, stato, istruzioni) {
+  const [g, v] = guardia(stato);
+  try {
+    await env.DB.batch([env.DB.prepare(g).bind(...v), ...istruzioni]);
+  } catch (e) {
+    // solo la guardia: è l'unica scrittura su esclusioni di questi batch
+    if (/CHECK constraint failed: a < b/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
+    throw e;
+  }
+}
+
 // Elfi per chi non ne tiene uno: mai un nome in uso adesso; se non bastano, si riusano i vecchi
 // (non quelli tenuti), ma mai il proprio, che legherebbe il vecchio destinatario al nuovo.
 export function elfiPer(babbi, tenuti, elfi) {
@@ -63,10 +75,9 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = 
   const nuovi = elfiPer([...dopo.keys()].filter((b) => !tenuti.has(b)), tenuti, elfi);
   const babbiPrima = new Map([...prima].map(([b, d]) => [d, b]));
   const avviso = (id, a) =>
-    p("UPDATE persone SET avviso = CASE WHEN avviso IS NULL OR avviso = ?1 THEN ?1 ELSE 'tutti_e_due' END WHERE id = ?2", a, id);
+    p("UPDATE persone SET avviso = CASE WHEN avviso IS NULL OR avviso = 'estrazione_annullata' OR avviso = ?1 THEN ?1 ELSE 'tutti_e_due' END WHERE id = ?2", a, id);
 
-  const [g, v] = guardia(stato);
-  const st = [p(g, ...v), ...altre, env.DB.prepare('DELETE FROM abbinamenti')];
+  const st = [...altre, env.DB.prepare('DELETE FROM abbinamenti')];
   // chi non era in prima (estrazione, ingresso) non riceve avvisi
   for (const [b, d] of dopo) {
     st.push(p('INSERT INTO abbinamenti (babbo, destinatario, elfo) VALUES (?, ?, ?)', b, d, tenuti.get(b) ?? nuovi.get(b)));
@@ -83,13 +94,7 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = 
     p('UPDATE persone SET letto_da_dest = 0 WHERE id = ?', d),
     p('UPDATE desideri SET preso = 0 WHERE persona = ?', d));
   st.push(env.DB.prepare('DELETE FROM ipotesi WHERE sospetto NOT IN (SELECT id FROM persone)'));
-  try {
-    await env.DB.batch(st);
-  } catch (e) {
-    // solo la guardia: è l'unica scrittura su esclusioni di questo batch
-    if (/CHECK constraint failed: a < b/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
-    throw e;
-  }
+  await batchConGuardia(env, stato, st);
 }
 
 // Coppie, ipotesi e nomi dello stesso istante, con la classifica: servono solo dalla rivelazione in poi.
