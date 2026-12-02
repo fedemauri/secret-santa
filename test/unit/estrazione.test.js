@@ -47,22 +47,23 @@ test('rimuovi: ciclo 1->2->3->4->1 togliendo 2 -> 1->3, resto invariato', () => 
   assert.deepEqual([...rimuovi(m, 2, new Set(), lcg(1))], [[1, 3], [3, 4], [4, 1]]);
 });
 
-test('rimuovi con 1<->2 e 3<->4 escluse togliendo 2 -> valida su {1,3,4}', () => {
+// Nota: con soli {1,3,4} e 3-4 escluso non esiste alcuna estrazione, quindi il caso usa un 5o Babbo.
+test('rimuovi con 1<->2 e 3<->4 escluse togliendo 2 -> valida su {1,3,4,5}', () => {
   const e = escl([1, 2], [3, 4]);
   for (let s = 1; s <= 50; s++) {
-    const m = estrai([1, 2, 3, 4], e, lcg(s));
+    const m = estrai([1, 2, 3, 4, 5], e, lcg(s));
     const r = rimuovi(m, 2, e, lcg(s));
-    assert.deepEqual([...r.keys()].sort(), [1, 3, 4]);
+    assert.deepEqual([...r.keys()].sort(), [1, 3, 4, 5]);
     assert.ok(valida(r, e));
   }
 });
 
 test('rimuovi che crea una coppia esclusa -> valida', () => {
-  const m = new Map([[1, 2], [2, 3], [3, 4], [4, 1]]);
+  const m = new Map([[1, 2], [2, 3], [3, 4], [4, 5], [5, 1]]);
   const e = escl([1, 3]);
   const r = rimuovi(m, 2, e, lcg(3));
   assert.ok(valida(r, e));
-  assert.deepEqual([...r.keys()].sort(), [1, 3, 4]);
+  assert.deepEqual([...r.keys()].sort(), [1, 3, 4, 5]);
 });
 
 test('rimuovi fino a 2 persone -> valida', () => {
