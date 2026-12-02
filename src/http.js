@@ -12,7 +12,7 @@ export async function leggiJson(request) {
   if (new TextEncoder().encode(testo).length > 16384) throw new Errore(400, 'Richiesta troppo grande');
   try {
     const dati = JSON.parse(testo);
-    if (dati === null || typeof dati !== 'object') throw 0;
+    if (dati === null || typeof dati !== 'object' || Array.isArray(dati)) throw 0;
     return dati;
   } catch {
     throw new Errore(400, 'JSON non valido');
