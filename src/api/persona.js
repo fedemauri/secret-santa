@@ -1,6 +1,7 @@
 import { impostazione } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { personaDaRichiesta } from './gruppo.js';
+import { adesso, giorniIndizi, sbloccato } from '../tempo.js';
 
 async function richiediPersona(request, env) {
   const p = await personaDaRichiesta(request, env);
@@ -34,13 +35,19 @@ export async function leggiIo(request, env) {
   if (!FASI_GIOCO.includes(fase)) return json(base);
   const c = await coppie(env, io.id, fase).catch((e) => { if (e instanceof Errore) return null; throw e; });
   if (!c) return json(base);
-  const [dd, nomi, mCh, mBa, iscritti] = await env.DB.batch([
+  const [dd, nomi, mCh, mBa, iscritti, iMiei, iBabbo] = await env.DB.batch([
     env.DB.prepare('SELECT id, testo, link, preso FROM desideri WHERE persona = ? ORDER BY id').bind(c.dest),
     env.DB.prepare('SELECT nome FROM persone WHERE id = ?').bind(c.dest),
     env.DB.prepare('SELECT id, da_babbo, testo, creato FROM messaggi WHERE babbo = ? AND destinatario = ? ORDER BY id').bind(io.id, c.dest),
     env.DB.prepare('SELECT id, da_babbo, testo, creato FROM messaggi WHERE babbo = ? AND destinatario = ? ORDER BY id').bind(c.babbo, io.id),
     env.DB.prepare('SELECT id, nome FROM persone WHERE id <> ? ORDER BY nome').bind(io.id),
+    env.DB.prepare('SELECT giorno, testo FROM indizi WHERE babbo = ? AND destinatario = ?').bind(io.id, c.dest),
+    env.DB.prepare('SELECT giorno, testo FROM indizi WHERE babbo = ? AND destinatario = ? ORDER BY giorno').bind(c.babbo, io.id),
   ]);
+  const ora = adesso(request, env);
+  const scritti = new Map(iMiei.results.map((r) => [r.giorno, r.testo]));
+  const indiziMiei = giorniIndizi(await impostazione(env, 'data_estrazione'))
+    .map((giorno) => ({ giorno, testo: scritti.get(giorno) ?? null, sbloccato: sbloccato(giorno, ora) }));
   // mio: dal punto di vista di chi legge; nonLetti: dopo il puntatore e scritti dall'altro
   const chat = (righe, mioBabbo, letto) => {
     const l = righe.results.map((m) => ({ id: m.id, mio: (m.da_babbo === 1) === mioBabbo, testo: m.testo, creato: m.creato }));
@@ -49,8 +56,8 @@ export async function leggiIo(request, env) {
   return json({ ...base,
     destinatario: { nome: nomi.results[0]?.nome ?? (() => { throw new Errore(409, 'Non ancora'); })(),
       desideri: dd.results.map((d) => ({ ...d, preso: d.preso === 1 })), ...chat(mCh, true, p.letto_da_babbo) },
-    babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: [], ipotesi: null },
-    mioElfo: c.mioElfo, iscritti: iscritti.results, indiziMiei: [] });
+    babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: iBabbo.results.filter((r) => sbloccato(r.giorno, ora)), ipotesi: null },
+    mioElfo: c.mioElfo, iscritti: iscritti.results, indiziMiei });
 }
 
 export async function segnaPreso(request, env, m) {
@@ -120,5 +127,26 @@ export async function cancellaDesiderio(request, env, m) {
 export async function avvisoVisto(request, env) {
   const io = await richiediPersona(request, env);
   await env.DB.prepare('UPDATE persone SET avviso = NULL WHERE id = ?').bind(io.id).run();
+  return new Response(null, { status: 204 });
+}
+
+export async function scriviIndizio(request, env, m) {
+  const io = await richiediPersona(request, env);
+  const giorno = m[1];
+  const { testo } = await leggiJson(request);
+  const t = typeof testo === 'string' ? testo.trim() : null;
+  const data = new Date(giorno + 'T00:00:00Z');
+  if (t === null || t.length > 280 || !/^\d{4}-\d\d-\d\d$/.test(giorno) || isNaN(data) || data.toISOString().slice(0, 10) !== giorno) {
+    throw new Errore(400, 'Indizio non valido');
+  }
+  const fase = await impostazione(env, 'fase');
+  const c = await coppie(env, io.id, fase);
+  if (!giorniIndizi(await impostazione(env, 'data_estrazione')).includes(giorno) || sbloccato(giorno, adesso(request, env))) {
+    throw new Errore(409, 'Giorno non modificabile');
+  }
+  await (t
+    ? env.DB.prepare('INSERT INTO indizi (babbo, destinatario, giorno, testo) VALUES (?, ?, ?, ?) ON CONFLICT (babbo, giorno) DO UPDATE SET destinatario = excluded.destinatario, testo = excluded.testo')
+        .bind(io.id, c.dest, giorno, t)
+    : env.DB.prepare('DELETE FROM indizi WHERE babbo = ? AND giorno = ?').bind(io.id, giorno)).run();
   return new Response(null, { status: 204 });
 }
