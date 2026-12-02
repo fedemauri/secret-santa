@@ -49,7 +49,8 @@ export async function leggiIo(request, env) {
   const fine = fase === 'finito' ? await statoFinale(env) : null;
   const ora = adesso(request, env);
   const scritti = new Map(iMiei.results.map((r) => [r.giorno, r.testo]));
-  const indiziMiei = giorniIndizi(await impostazione(env, 'data_estrazione'))
+  const giorni = giorniIndizi(await impostazione(env, 'data_estrazione'), JSON.parse(regole).quando);
+  const indiziMiei = giorni
     .map((giorno) => ({ giorno, testo: scritti.get(giorno) ?? null, sbloccato: sbloccato(giorno, ora) }));
   // mio: dal punto di vista di chi legge; nonLetti: dopo il puntatore e scritti dall'altro
   const chat = (righe, mioBabbo, letto) => {
@@ -59,7 +60,7 @@ export async function leggiIo(request, env) {
   return json({ ...base,
     destinatario: { nome: nomi.results[0]?.nome ?? (() => { throw new Errore(409, 'Non ancora'); })(),
       desideri: dd.results.map((d) => ({ ...d, preso: d.preso === 1 })), ...chat(mCh, true, p.letto_da_babbo) },
-    babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: iBabbo.results.filter((r) => sbloccato(r.giorno, ora)),
+    babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: iBabbo.results.filter((r) => giorni.includes(r.giorno) && sbloccato(r.giorno, ora)),
       ipotesi: ipo.results[0]?.sospetto ?? null, ...(fine && { nome: fine.nomi.get(c.babbo) }) },
     mioElfo: c.mioElfo, iscritti: iscritti.results, indiziMiei, ...(fine && { classifica: fine.classifica }) });
 }
@@ -145,7 +146,8 @@ export async function scriviIndizio(request, env, m) {
   }
   const fase = await impostazione(env, 'fase');
   const c = await coppie(env, io.id, fase);
-  if (!giorniIndizi(await impostazione(env, 'data_estrazione')).includes(giorno) || sbloccato(giorno, adesso(request, env))) {
+  const regole = JSON.parse(await impostazione(env, 'regole'));
+  if (!giorniIndizi(await impostazione(env, 'data_estrazione'), regole.quando).includes(giorno) || sbloccato(giorno, adesso(request, env))) {
     throw new Errore(409, 'Giorno non modificabile');
   }
   await (t

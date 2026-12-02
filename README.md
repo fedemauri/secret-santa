@@ -8,7 +8,7 @@ semplice, senza build e senza dipendenze npm.
 | Indirizzo | Chi | Cosa |
 |---|---|---|
 | `/<CODICE_GRUPPO>` | tutti | regole e iscrizione; dopo l'iscrizione il link personale |
-| `/p/<token>` | ognuno | la propria pagina: regole, conto alla rovescia, liste dei desideri, chat, indizi, l'ipotesi sul proprio Babbo; dopo la rivelazione il proprio Babbo e la classifica |
+| `/p/<token>` | ognuno | la propria pagina: regole, conto alla rovescia, liste dei desideri, chat, i quattro indizi (uno ogni 3 giorni, l'ultimo il giorno dello scambio), l'ipotesi sul proprio Babbo; dopo la rivelazione il proprio Babbo e la classifica |
 | `/admin/<ADMIN_TOKEN>` | chi organizza | pannello: iscritti, regole, iscrizioni, estrazione, link perso, la serata (chiudi le ipotesi, avvia la rivelazione) |
 | `/admin/<ADMIN_TOKEN>/rivela` | il televisore | la rivelazione: una persona per tocco, poi la classifica |
 

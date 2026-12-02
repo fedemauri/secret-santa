@@ -9,18 +9,21 @@ export function adesso(request, env) {
 const roma = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' });
 export const giornoRoma = (date) => roma.format(date);
 
-const ULTIMO_INDIZIO = '2026-12-21';
+const INDIZI = 4, PASSO = 3; // quattro indizi, uno ogni 3 giorni, l'ultimo il giorno dello scambio
+const SCAMBIO_DEFAULT = '2026-12-22';
 const SBLOCCO_ORA = 9; // ora di Roma
 const oraRoma = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' });
 
-// Giorni (YYYY-MM-DD) in cui si può scrivere un indizio: dal giorno dopo l'estrazione al 21/12 compreso.
-export function giorniIndizi(dataEstrazione) {
-  const out = [];
-  const d = new Date(dataEstrazione + 'T00:00:00Z');
-  for (d.setUTCDate(d.getUTCDate() + 1); d.toISOString().slice(0, 10) <= ULTIMO_INDIZIO; d.setUTCDate(d.getUTCDate() + 1)) {
-    out.push(d.toISOString().slice(0, 10));
-  }
-  return out;
+// Giorni (YYYY-MM-DD) degli indizi: scambio -9, -6, -3, 0 (`quando` è l'ora locale "2026-12-22T20:30");
+// restano solo quelli dopo il giorno dell'estrazione. `quando` assente o non valido: 22/12/2026.
+export function giorniIndizi(dataEstrazione, quando) {
+  let scambio = String(quando ?? '').slice(0, 10);
+  if (!/^\d{4}-\d\d-\d\d$/.test(scambio) || isNaN(new Date(scambio + 'T00:00:00Z')) || new Date(scambio + 'T00:00:00Z').toISOString().slice(0, 10) !== scambio) scambio = SCAMBIO_DEFAULT;
+  return Array.from({ length: INDIZI }, (_, k) => {
+    const d = new Date(scambio + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - PASSO * (INDIZI - 1 - k));
+    return d.toISOString().slice(0, 10);
+  }).filter((g) => g > dataEstrazione);
 }
 
 // Vero da `giorno` alle 09:00 di Roma; il fuso lo risolve Intl, niente offset fisso.

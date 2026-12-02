@@ -30,12 +30,13 @@ test('sbloccato: dalle 09:00 di Roma del giorno (08:00Z in inverno, 07:00Z in es
   assert.equal(sbloccato('2026-07-01', new Date('2026-07-01T07:00:00Z')), true);
 });
 
-test('giorniIndizi: dal giorno dopo l\'estrazione al 21/12 compreso', () => {
-  const g = giorniIndizi('2026-12-10');
-  assert.equal(g.length, 11);
-  assert.deepEqual([g[0], g.at(-1)], ['2026-12-11', '2026-12-21']);
-  assert.deepEqual(giorniIndizi('2026-12-21'), []);
-  assert.deepEqual(giorniIndizi('2026-12-28'), []);
-  assert.deepEqual(giorniIndizi('2026-12-30').length, 0);
-  assert.equal(giorniIndizi('2026-11-29')[1], '2026-12-01'); // a cavallo del mese
+test('giorniIndizi: scambio -9, -6, -3, 0, solo dopo l\'estrazione', () => {
+  const Q = '2026-12-22T20:30';
+  assert.deepEqual(giorniIndizi('2026-12-10', Q), ['2026-12-13', '2026-12-16', '2026-12-19', '2026-12-22']);
+  assert.deepEqual(giorniIndizi('2026-12-14', Q), ['2026-12-16', '2026-12-19', '2026-12-22']);
+  assert.deepEqual(giorniIndizi('2026-12-13', Q).length, 3); // il giorno dell'estrazione non conta
+  assert.deepEqual(giorniIndizi('2026-12-22', Q), []);
+  assert.deepEqual(giorniIndizi('2026-12-10', '2026-12-20T19:00'), ['2026-12-11', '2026-12-14', '2026-12-17', '2026-12-20']);
+  assert.deepEqual(giorniIndizi('2026-11-01', '2026-12-05T20:00')[0], '2026-11-26'); // a cavallo del mese
+  for (const q of [undefined, '', 'boh', '2026-13-40T10:00']) assert.deepEqual(giorniIndizi('2026-12-10', q), ['2026-12-13', '2026-12-16', '2026-12-19', '2026-12-22'], String(q));
 });

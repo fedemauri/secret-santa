@@ -50,7 +50,7 @@ test('il corpo di /api/io non contiene mai il nome del Babbo, per nessuno', asyn
     assert.deepEqual(Object.keys(j.babbo).sort(), ['chat', 'elfo', 'indizi', 'ipotesi', 'nonLetti']);
     assert.equal(j.destinatario.nome, per(destDi.get(x.id)).nome);
     assert.ok(j.iscritti.every((i) => i.id !== x.id) && j.iscritti.length === 3);
-    assert.ok(j.indiziMiei.length === 11 && j.indiziMiei.every((i) => i.testo === null)); // il resto in indizi.test.js
+    assert.ok(j.indiziMiei.length === 4 && j.indiziMiei.every((i) => i.testo === null)); // il resto in indizi.test.js
     assert.deepEqual(j.babbo.indizi, []);
     assert.ok(j.mioElfo && j.babbo.elfo);
   }

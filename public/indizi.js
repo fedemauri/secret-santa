@@ -6,15 +6,17 @@ const giornoBreve = (g) => `${g.slice(8, 10)}/${g.slice(5, 7)}`;
 const GIORNO = new Intl.DateTimeFormat('it-IT', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const giornoLungo = (g) => { const s = GIORNO.format(new Date(g + 'T12:00:00Z')); return s[0].toUpperCase() + s.slice(1); };
 
+const numero = (giorni, g) => `Indizio ${giorni.indexOf(g) + 1} di ${giorni.length}`;
+
 // quelli del proprio Babbo: usciti a tutta riga, i giorni da venire come caselle chiuse (non dicono se c'è un indizio)
-export function indiziBabbo(usciti, futuri) {
-  if (!cambiato('indiziBabbo', [usciti, futuri])) return;
-  const ul = $('#indizi-babbo');
+export function indiziBabbo(usciti, giorni) {
+  if (!cambiato('indiziBabbo', [usciti, giorni])) return;
+  const ul = $('#indizi-babbo'), mancano = giorni.length - usciti.length;
   ul.replaceChildren(
-    ...usciti.map((i) => { const li = el('li', 'aperto px'); li.append(el('span', 'giorno', 'Indizio del ' + giornoBreve(i.giorno)), el('span', '', i.testo)); return li; }),
-    ...futuri.map((g) => { const li = el('li', 'chiuso px'); li.append(el('span', 'giorno', giornoBreve(g)), el('span', '', 'alle 9')); return li; }),
+    ...usciti.map((i) => { const li = el('li', 'aperto px'); li.append(el('span', 'giorno', `${numero(giorni, i.giorno)} (${giornoBreve(i.giorno)})`), el('span', '', i.testo)); return li; }),
+    ...(mancano > 0 ? [el('li', 'chiuso px', mancano === 1 ? 'Ne manca ancora 1, alle 9 del suo giorno.' : `Ne mancano ancora ${mancano}, alle 9 del loro giorno.`)] : []),
   );
-  if (!ul.children.length) ul.append(el('li', 'vuoto', 'Nessun indizio.'));
+  if (!usciti.length && !mancano) ul.append(el('li', 'vuoto', 'Nessun indizio.'));
 }
 
 // quelli da scrivere per il destinatario, uno per giorno
@@ -24,23 +26,23 @@ export function indiziPerDest(lista, dest) {
   // testo scritto e non salvato: resta, se il destinatario è lo stesso
   const bozze = ul.dataset.dest === dest ? new Map($$('textarea', ul).filter((t) => t.value !== t.dataset.salvato).map((t) => [t.id, t.value])) : new Map();
   ul.dataset.dest = dest;
-  ul.replaceChildren(...lista.map(rigaIndizio));
+  ul.replaceChildren(...lista.map((i) => rigaIndizio(i, numero(lista.map((x) => x.giorno), i.giorno))));
   $$('textarea', ul).forEach((t) => { if (bozze.has(t.id)) t.value = bozze.get(t.id); });
   if (fuoco && bozze.has(fuoco)) document.getElementById(fuoco)?.focus({ preventScroll: true });
   const primo = $('textarea', ul);
   if (primo) primo.placeholder = 'Per esempio: ho una passione per i formaggi';
-  if (!lista.length) ul.append(el('li', 'uscito', 'I giorni degli indizi sono finiti: l\'ultimo era il 21/12.'));
+  if (!lista.length) ul.append(el('li', 'uscito', 'Nessun indizio da scrivere: i giorni degli indizi sono passati.'));
 }
-function rigaIndizio(i) {
+function rigaIndizio(i, n) {
   const li = el('li');
   if (i.sbloccato) {
     li.className = 'uscito';
-    li.append(el('span', 'giorno', giornoLungo(i.giorno)), el('span', '', i.testo ?? 'Nessun indizio quel giorno.'));
+    li.append(el('span', 'giorno', `${n} — ${giornoLungo(i.giorno)}`), el('span', '', i.testo ?? 'Nessun indizio quel giorno.'));
     return li;
   }
   const f = el('form'); f.noValidate = true;
   const id = 'ind-' + i.giorno;
-  const lab = el('label', '', giornoLungo(i.giorno)); lab.htmlFor = id;
+  const lab = el('label', '', `${n} — si apre ${giornoLungo(i.giorno).toLowerCase()} alle 9`); lab.htmlFor = id;
   const ta = el('textarea', 'ingresso px'); ta.id = id; ta.maxLength = 280; ta.rows = 2; ta.value = ta.dataset.salvato = i.testo ?? '';
   const fila = el('div', 'riga-salva'), btn = el('button', 'btn verde piccolo px', 'Salva'), err = el('p', 'errore');
   err.setAttribute('role', 'alert');
