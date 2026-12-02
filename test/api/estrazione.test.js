@@ -142,8 +142,8 @@ test('ritiro: {"ok":true}, coppie sparite senza chat e indizi, avvisi, le altre 
     assert.equal(conta('messaggi WHERE babbo = ? AND destinatario = ?', bb, d), resta);
     assert.equal(conta('indizi WHERE babbo = ? AND destinatario = ?', bb, d), resta);
     if (bb === x || d === x) continue;
-    const letti = sql('SELECT letto_da_babbo AS lb FROM persone WHERE id = ?', d)[0].lb;
-    assert.equal(letti, babbi(dopo).get(d) === bb ? 7 : 0);
+    assert.equal(sql('SELECT letto_da_babbo AS lb FROM persone WHERE id = ?', bb)[0].lb, dopo.get(bb) === d ? 7 : 0); // bb come Babbo
+    assert.equal(sql('SELECT letto_da_dest AS ld FROM persone WHERE id = ?', d)[0].ld, babbi(dopo).get(d) === bb ? 7 : 0); // d con il suo Babbo
     assert.equal(conta('desideri WHERE persona = ? AND preso = 1', d), babbi(dopo).get(d) === bb ? 1 : 0);
   }
   const bp = babbi(imposta), bd = babbi(dopo);
@@ -250,4 +250,22 @@ test('ritiro: possibile fino a ipotesi_chiuse, 409 in rivelazione e finito', asy
   } finally {
     sql("UPDATE impostazioni SET valore = 'gioco' WHERE chiave = 'fase'");
   }
+});
+
+test('ritiro in un ciclo 1→2→3→4→1: il puntatore di 1 verso il suo Babbo resta, quello da Babbo riparte da 0', async () => {
+  const ids = sql('SELECT id FROM persone ORDER BY id').map((r) => r.id).slice(0, 4);
+  const el = elfi();
+  const [c1, c2, c3, c4] = ids;
+  for (const t of ['abbinamenti', 'messaggi', 'indizi', 'ipotesi', 'esclusioni']) sql(`DELETE FROM ${t}`);
+  sql(`DELETE FROM desideri WHERE persona NOT IN (${ids.join(',')})`);
+  sql(`DELETE FROM persone WHERE id NOT IN (${ids.join(',')})`);
+  for (const [b, d] of [[c1, c2], [c2, c3], [c3, c4], [c4, c1]]) sql('INSERT INTO abbinamenti (babbo, destinatario, elfo) VALUES (?, ?, ?)', b, d, el.get(b));
+  sql('UPDATE persone SET letto_da_babbo = 7, letto_da_dest = 7, avviso = NULL');
+  const tok = P.find((p) => p.id === c1).token;
+  assert.equal(await (await adm('/persone/' + c2, 'DELETE')).text(), OK);
+  const [r1] = sql('SELECT letto_da_babbo AS lb, letto_da_dest AS ld FROM persone WHERE id = ?', c1);
+  assert.deepEqual(r1, { lb: 0, ld: 7 });
+  const nuovo = mappa().get(c1);
+  sql("INSERT INTO messaggi (babbo, destinatario, da_babbo, testo, creato) VALUES (?, ?, 0, 'ciao', 't')", c1, nuovo);
+  assert.equal((await (await io(tok)).json()).destinatario.nonLetti, 1);
 });

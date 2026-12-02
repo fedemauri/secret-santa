@@ -51,6 +51,8 @@ export function elfiPer(babbi, tenuti, elfi) {
   throw new ErroreEstrazione('nomi da elfo esauriti');
 }
 
+// persone.letto_da_babbo: puntatore di chi legge la chat in cui è il Babbo (col suo destinatario);
+// persone.letto_da_dest: puntatore della chat col proprio Babbo. Se sparisce b→d: b.letto_da_babbo e d.letto_da_dest a 0.
 // stato: quello letto da statoAbbinamenti. daCapo: nessuno tiene l'elfo (rifai).
 // Tiene l'elfo solo chi tiene il destinatario: un elfo che passa a un destinatario nuovo legherebbe il vecchio e il nuovo.
 // altre: istruzioni da eseguire dopo la guardia, nello stesso batch (cancellazioni, impostazioni).
@@ -77,8 +79,8 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = 
     p('DELETE FROM messaggi WHERE babbo = ? AND destinatario = ?', b, d),
     p('DELETE FROM indizi WHERE babbo = ? AND destinatario = ?', b, d),
     // la coppia non c'è più: "letto" e "preso" erano di quella chat e di quel Babbo
-    p('UPDATE persone SET letto_da_dest = 0 WHERE id = ?', b),
-    p('UPDATE persone SET letto_da_babbo = 0 WHERE id = ?', d),
+    p('UPDATE persone SET letto_da_babbo = 0 WHERE id = ?', b),
+    p('UPDATE persone SET letto_da_dest = 0 WHERE id = ?', d),
     p('UPDATE desideri SET preso = 0 WHERE persona = ?', d));
   st.push(env.DB.prepare('DELETE FROM ipotesi WHERE sospetto NOT IN (SELECT id FROM persone)'));
   try {
