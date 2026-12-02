@@ -39,10 +39,10 @@ export async function iscrivi(request, env) {
     if (/UNIQUE/.test(String(e.message) + String(e.cause?.message))) return json({ errore: 'doppione' }, 409);
     throw e;
   }
-  // l'estrazione può essere arrivata tra il controllo e l'inserimento: la persona esce, nessuno resta senza coppia
+  // l'estrazione può essere arrivata tra il controllo e l'inserimento: se non ha incluso la persona, esce; se l'ha già abbinata, resta
   if ((await impostazione(env, 'fase')) !== 'iscrizioni') {
-    await env.DB.prepare('DELETE FROM persone WHERE id = ?1 AND ?1 NOT IN (SELECT babbo FROM abbinamenti)').bind(r.meta.last_row_id).run();
-    throw new Errore(403, 'iscrizioni chiuse');
+    const tolto = await env.DB.prepare('DELETE FROM persone WHERE id = ?1 AND ?1 NOT IN (SELECT babbo FROM abbinamenti)').bind(r.meta.last_row_id).run();
+    if (tolto.meta.changes) throw new Errore(403, 'iscrizioni chiuse');
   }
   return json({ token }, 201);
 }

@@ -19,7 +19,7 @@ $('#iscr-form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   const r = await api('/api/iscrizione', { metodo: 'POST', corpo: { nome: v }, h: H });
   btn.disabled = false;
-  if (r.stato === 409 || r.stato === 422) return sbagliato(r.dati?.errore === 'doppione'
+  if (r.stato === 409) return sbagliato(r.dati?.errore === 'doppione'
     ? `C'è già un ${v}: se sei tu e hai perso il link, scrivi a chi organizza.`
     : r.dati?.errore || 'Riprova tra un attimo.');
   if (r.stato === 403) { $('#iscr-form').hidden = true; $('#iscr-chiuse').hidden = false; return; }

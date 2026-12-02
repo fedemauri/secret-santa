@@ -54,16 +54,6 @@ export function rimuovi(mappa, x, esclusi, rnd = rndSicuro) {
   return estrai(k, esclusi, rnd);
 }
 
-export function inserisci(mappa, nuovo, esclusi, rnd = rndSicuro) {
-  const cand = [...mappa].filter(([a, b]) => ok(a, nuovo, esclusi) && ok(nuovo, b, esclusi));
-  if (!cand.length) return estrai([...mappa.keys(), nuovo], esclusi, rnd);
-  const [a, b] = cand[rnd(cand.length)];
-  const m = new Map(mappa);
-  m.set(a, nuovo);
-  m.set(nuovo, b);
-  return m;
-}
-
 export function scegliElfi(babbi, usati, rnd = rndSicuro) {
   const liberi = ELFI.filter((e) => !usati.has(e));
   if (liberi.length < babbi.length) throw new ErroreEstrazione('nomi da elfo esauriti');

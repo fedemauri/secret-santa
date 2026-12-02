@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rndSicuro, valida, estrai, rimuovi, inserisci, scegliElfi, ErroreEstrazione } from '../../src/estrazione.js';
+import { rndSicuro, valida, estrai, rimuovi, scegliElfi, ErroreEstrazione } from '../../src/estrazione.js';
 import { ELFI } from '../../src/elfi.js';
 
 // LCG con seme: deterministico
@@ -71,19 +71,6 @@ test('rimuovi fino a 2 persone -> valida', () => {
   for (const x of [6, 5, 4, 3]) m = rimuovi(m, x, new Set(), lcg(x));
   assert.equal(m.size, 2);
   assert.ok(valida(m, new Set()));
-});
-
-test('inserisci: valida; tra i vecchi Babbo al massimo uno cambia destinatario (piu la voce nuovo->B)', () => {
-  const e = escl([1, 2]);
-  for (let s = 1; s <= 100; s++) {
-    const vecchia = estrai(ids(5), e, lcg(s));
-    const nuova = inserisci(vecchia, 6, e, lcg(s));
-    assert.ok(valida(nuova, e));
-    assert.equal(nuova.size, 6);
-    let cambiati = 0;
-    for (const [a, b] of vecchia) if (nuova.get(a) !== b) cambiati++;
-    assert.ok(cambiati <= 1, `cambiati=${cambiati}`);
-  }
 });
 
 test('scegliElfi: 60 Babbo senza doppioni, rispetta gli usati', () => {
