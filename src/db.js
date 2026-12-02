@@ -1,4 +1,4 @@
-import { scegliElfi } from './estrazione.js';
+import { scegliElfi, ErroreEstrazione } from './estrazione.js';
 import { Errore } from './http.js';
 
 export const impostazione = async (env, chiave) =>
@@ -35,14 +35,29 @@ export function guardia(stato) {
   [stato.fase, [...stato.mappa].sort((x, y) => x[0] - y[0]).map(([b, d]) => `${b}>${d}`).join(','), stato.persone.join(',')]];
 }
 
-// stato: quello letto da statoAbbinamenti (con elfi vuoti per rifare tutto da capo).
+// Elfi per chi non ne tiene uno: mai un nome in uso adesso; se non bastano, si riusano i vecchi
+// (non quelli tenuti), ma mai il proprio, che legherebbe il vecchio destinatario al nuovo.
+export function elfiPer(babbi, tenuti, elfi) {
+  try {
+    return scegliElfi(babbi, new Set(elfi.values()));
+  } catch (e) {
+    if (!(e instanceof ErroreEstrazione)) throw e;
+  }
+  for (let t = 0; t < 1000; t++) {
+    const m = scegliElfi(babbi, new Set(tenuti.values()));
+    if (babbi.every((b) => m.get(b) !== elfi.get(b))) return m;
+  }
+  throw new ErroreEstrazione('nomi da elfo esauriti');
+}
+
+// stato: quello letto da statoAbbinamenti. daCapo: nessuno tiene l'elfo (rifai).
 // Tiene l'elfo solo chi tiene il destinatario: un elfo che passa a un destinatario nuovo legherebbe il vecchio e il nuovo.
 // altre: istruzioni da eseguire dopo la guardia, nello stesso batch (cancellazioni, impostazioni).
-export async function applicaAbbinamenti(env, stato, dopo, altre = []) {
+export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = false) {
   const { mappa: prima, elfi } = stato;
   const p = (sql, ...v) => env.DB.prepare(sql).bind(...v);
-  const tenuti = new Map([...elfi].filter(([b]) => dopo.has(b) && dopo.get(b) === prima.get(b)));
-  const nuovi = scegliElfi([...dopo.keys()].filter((b) => !tenuti.has(b)), new Set(elfi.values()));
+  const tenuti = new Map([...elfi].filter(([b]) => !daCapo && dopo.has(b) && dopo.get(b) === prima.get(b)));
+  const nuovi = elfiPer([...dopo.keys()].filter((b) => !tenuti.has(b)), tenuti, elfi);
   const babbiPrima = new Map([...prima].map(([b, d]) => [d, b]));
   const avviso = (id, a) =>
     p("UPDATE persone SET avviso = CASE WHEN avviso IS NULL OR avviso = ?1 THEN ?1 ELSE 'tutti_e_due' END WHERE id = ?2", a, id);
@@ -66,7 +81,8 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = []) {
   try {
     await env.DB.batch(st);
   } catch (e) {
-    if (/CHECK constraint failed/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
+    // solo la guardia: è l'unica scrittura su esclusioni di questo batch
+    if (/CHECK constraint failed: a < b/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
     throw e;
   }
 }

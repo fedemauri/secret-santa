@@ -218,12 +218,14 @@ test('rifai: 409 senza conferma, con rifai:true rifà tutto e cancella chat, ind
   sql('INSERT OR REPLACE INTO ipotesi VALUES (?, ?)', b, a);
   sql('UPDATE desideri SET preso = 1');
   assert.equal((await adm('/estrazione', 'POST', {})).status, 409);
+  const vecchi = [...elfi().values()];
   const r = await adm('/estrazione', 'POST', { rifai: true });
   assert.equal(r.status, 200);
   assert.equal(await r.text(), OK);
   for (const t of ['messaggi', 'indizi', 'ipotesi', 'desideri WHERE preso = 1']) assert.equal(conta(t), 0, t);
   assert.deepEqual([...new Set(sql('SELECT avviso FROM persone').map((r) => r.avviso))], ['tutti_e_due']);
   controllaValida(mappa());
+  for (const e of elfi().values()) assert.ok(!vecchi.includes(e), `${e} era già in uso`);
   assert.equal(impostazione('fase'), 'gioco');
   assert.equal(impostazione('iscrizioni_aperte'), '0');
   const testo = await (await adm('')).text();

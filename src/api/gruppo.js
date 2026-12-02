@@ -46,8 +46,11 @@ export async function iscrivi(request, env) {
     try {
       await inserisciTardivo(env, id);
     } catch (e) {
-      await env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(id).run(); // senza abbinamento non entra
-      throw e instanceof StatoCambiato ? e : new Errore(422, 'Non è stato possibile inserirti adesso: scrivi a chi organizza');
+      // senza abbinamento non entra; se intanto un'estrazione l'ha messo nel giro, resta
+      const tolto = await env.DB.prepare('DELETE FROM persone WHERE id = ?1 AND ?1 NOT IN (SELECT babbo FROM abbinamenti)')
+        .bind(id).run();
+      if (tolto.meta.changes)
+        throw e instanceof StatoCambiato ? e : new Errore(422, 'Non è stato possibile inserirti adesso: scrivi a chi organizza');
     }
   }
   return json({ token }, 201);
