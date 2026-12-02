@@ -1,7 +1,11 @@
-import { json, errore, Errore } from './http.js';
+import { errore, Errore } from './http.js';
+import { leggiGruppo, iscrivi } from './api/gruppo.js';
 
 // [metodo, RegExp, handler(request, env, match)]: i Task successivi aggiungono le rotte /api/*
-const rotte = [];
+const rotte = [
+  ['GET', /^\/api\/gruppo$/, leggiGruppo],
+  ['POST', /^\/api\/iscrizione$/, iscrivi],
+];
 
 const PAGINE = [
   [/^\/p\/[^/]+$/, '/persona.html'],
