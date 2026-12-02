@@ -2,6 +2,7 @@ import { impostazione } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
 import { normalizzaNome } from '../nomi.js';
+import { inserisciTardivo } from './admin.js';
 
 async function richiediGruppo(request, env) {
   if (!env.CODICE_GRUPPO || !(await uguali(request.headers.get('X-Gruppo') ?? '', env.CODICE_GRUPPO)))
@@ -27,16 +28,26 @@ export async function iscrivi(request, env) {
   if (typeof nome !== 'string') throw new Errore(400, 'Nome non valido');
   const pulito = nome.trim().replace(/\s+/g, ' ');
   if (!pulito || pulito.length > 60) throw new Errore(400, 'Nome non valido');
-  // shortcut: ingresso tardivo (fase gioco) arriva col Task 7; per ora 403
-  if ((await impostazione(env, 'iscrizioni_aperte')) !== '1' || (await impostazione(env, 'fase')) !== 'iscrizioni')
+  const fase = await impostazione(env, 'fase');
+  if ((await impostazione(env, 'iscrizioni_aperte')) !== '1' || !['iscrizioni', 'gioco'].includes(fase))
     throw new Errore(403, 'iscrizioni chiuse');
   const token = nuovoToken();
+  let r;
   try {
-    await env.DB.prepare('INSERT INTO persone (nome, nome_norm, token_hash, creata) VALUES (?, ?, ?, ?)')
+    r = await env.DB.prepare('INSERT INTO persone (nome, nome_norm, token_hash, creata) VALUES (?, ?, ?, ?)')
       .bind(pulito, normalizzaNome(pulito), await impronta(token), new Date().toISOString()).run();
   } catch (e) {
     if (/UNIQUE/.test(String(e.message) + String(e.cause?.message))) return json({ errore: 'doppione' }, 409);
     throw e;
+  }
+  if (fase === 'gioco') {
+    const id = r.meta.last_row_id;
+    try {
+      await inserisciTardivo(env, id);
+    } catch (e) {
+      await env.DB.prepare('DELETE FROM persone WHERE id = ?').bind(id).run(); // senza abbinamento non entra
+      throw e;
+    }
   }
   return json({ token }, 201);
 }

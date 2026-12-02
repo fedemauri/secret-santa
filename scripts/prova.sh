@@ -12,6 +12,10 @@ wrangler dev --ip 127.0.0.1 --port $PORTA --persist-to "$STATO" \
   --var ADMIN_TOKEN:admin-prova --var CODICE_GRUPPO:gruppo-prova --var CONSENTI_ORA_FINTA:1 \
   >"$STATO/dev.log" 2>&1 &
 PID=$!
-for _ in $(seq 60); do curl -s -o /dev/null "$BASE/api/nulla" && break; sleep 1; done
-curl -s -o /dev/null "$BASE/api/nulla" || { echo "wrangler non risponde"; cat "$STATO/dev.log"; exit 1; }
-BASE=$BASE node --test "test/api/*.test.js"
+for _ in $(seq 60); do curl -s -m 2 -o /dev/null "$BASE/api/nulla" && break; sleep 1; done
+curl -s -m 2 -o /dev/null "$BASE/api/nulla" || { echo "wrangler non risponde"; cat "$STATO/dev.log"; exit 1; }
+# i test leggono e scrivono il D1 locale dove le API non esistono ancora
+DB_FILE=$(find "$STATO/v3/d1" -name '*.sqlite' ! -name metadata.sqlite)
+export BASE DB_FILE
+# i file girano in parallelo; estrazione.test.js cambia la fase per tutti, quindi va dopo, da solo
+node --test $(ls test/api/*.test.js | grep -v /estrazione.test.js) && node --test test/api/estrazione.test.js

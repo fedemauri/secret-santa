@@ -66,7 +66,7 @@ test('GET /api/admin non espone token, abbinamenti o desideri', async () => {
   const testo = await (await adm('')).text();
   const a = JSON.parse(testo);
   assert.equal(a.fase, 'iscrizioni');
-  assert.deepEqual(a.contatori, {});
+  assert.deepEqual(a.contatori, { conIndizi: 0, conMessaggi: 0, conIpotesi: 0 });
   assert.ok(Array.isArray(a.esclusioni));
   for (const k of ['token_hash', 'abbinamenti', 'desideri']) assert.ok(!testo.includes(k), k);
 });

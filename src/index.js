@@ -1,7 +1,8 @@
 import { errore, Errore } from './http.js';
 import { leggiGruppo, iscrivi } from './api/gruppo.js';
 import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto } from './api/persona.js';
-import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink } from './api/admin.js';
+import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink, salvaEsclusioni, estrazione } from './api/admin.js';
+import { ErroreEstrazione } from './estrazione.js';
 
 // [metodo, RegExp, handler(request, env, match)]: i Task successivi aggiungono le rotte /api/*
 const rotte = [
@@ -16,6 +17,8 @@ const rotte = [
   ['POST', /^\/api\/admin\/iscrizioni$/, aperteIscrizioni],
   ['DELETE', /^\/api\/admin\/persone\/(\d+)$/, togliPersona],
   ['POST', /^\/api\/admin\/persone\/(\d+)\/link$/, nuovoLink],
+  ['PUT', /^\/api\/admin\/esclusioni$/, salvaEsclusioni],
+  ['POST', /^\/api\/admin\/estrazione$/, estrazione],
 ];
 
 const PAGINE = [
@@ -53,7 +56,8 @@ export default {
     try {
       r = await instrada(request, env);
     } catch (e) {
-      r = e instanceof Errore ? errore(e.stato, e.message) : errore(500, 'Errore interno');
+      r = e instanceof Errore ? errore(e.stato, e.message)
+        : e instanceof ErroreEstrazione ? errore(422, e.message) : errore(500, 'Errore interno');
     }
     const h = new Headers(r.headers);
     h.set('Referrer-Policy', 'no-referrer');
