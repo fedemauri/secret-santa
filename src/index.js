@@ -1,6 +1,6 @@
 import { errore, Errore } from './http.js';
 import { leggiGruppo, iscrivi } from './api/gruppo.js';
-import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto } from './api/persona.js';
+import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto, segnaPreso, scriviMessaggio, segnaLetto } from './api/persona.js';
 import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink, salvaEsclusioni, estrazione } from './api/admin.js';
 import { ErroreEstrazione } from './estrazione.js';
 
@@ -11,6 +11,9 @@ const rotte = [
   ['GET', /^\/api\/io$/, leggiIo],
   ['POST', /^\/api\/desideri$/, aggiungiDesiderio],
   ['DELETE', /^\/api\/desideri\/(\d+)$/, cancellaDesiderio],
+  ['POST', /^\/api\/desideri\/(\d+)\/preso$/, segnaPreso],
+  ['POST', /^\/api\/messaggi$/, scriviMessaggio],
+  ['POST', /^\/api\/letto$/, segnaLetto],
   ['POST', /^\/api\/avviso\/visto$/, avvisoVisto],
   ['GET', /^\/api\/admin$/, leggiAdmin],
   ['PUT', /^\/api\/admin\/regole$/, salvaRegole],
