@@ -11,8 +11,7 @@ async function richiediPersona(request, env) {
 const FASI_GIOCO = ['gioco', 'ipotesi_chiuse', 'rivelazione', 'finito'];
 
 // Coppia dell'utente in una fase di gioco: {dest, babbo, mioElfo, elfoBabbo}; altrimenti 409.
-async function coppie(env, id) {
-  const fase = await impostazione(env, 'fase');
+async function coppie(env, id, fase) {
   const [mia, sua] = await env.DB.batch([
     env.DB.prepare('SELECT destinatario, elfo FROM abbinamenti WHERE babbo = ?').bind(id),
     env.DB.prepare('SELECT babbo, elfo FROM abbinamenti WHERE destinatario = ?').bind(id),
@@ -33,7 +32,7 @@ export async function leggiIo(request, env) {
   const base = { io: { id: io.id, nome: io.nome }, fase, regole: JSON.parse(regole),
     desideri: desideri.results, avviso: p.avviso };
   if (!FASI_GIOCO.includes(fase)) return json(base);
-  const c = await coppie(env, io.id).catch((e) => { if (e instanceof Errore) return null; throw e; });
+  const c = await coppie(env, io.id, fase).catch((e) => { if (e instanceof Errore) return null; throw e; });
   if (!c) return json(base);
   const [dd, nomi, mCh, mBa, iscritti] = await env.DB.batch([
     env.DB.prepare('SELECT id, testo, link, preso FROM desideri WHERE persona = ? ORDER BY id').bind(c.dest),
@@ -48,7 +47,7 @@ export async function leggiIo(request, env) {
     return { chat: l, nonLetti: l.filter((m) => !m.mio && m.id > letto).length };
   };
   return json({ ...base,
-    destinatario: { nome: nomi.results[0].nome,
+    destinatario: { nome: nomi.results[0]?.nome ?? (() => { throw new Errore(409, 'Non ancora'); })(),
       desideri: dd.results.map((d) => ({ ...d, preso: d.preso === 1 })), ...chat(mCh, true, p.letto_da_babbo) },
     babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: [], ipotesi: null },
     mioElfo: c.mioElfo, iscritti: iscritti.results, indiziMiei: [] });
@@ -58,7 +57,7 @@ export async function segnaPreso(request, env, m) {
   const io = await richiediPersona(request, env);
   const { preso } = await leggiJson(request);
   if (typeof preso !== 'boolean') throw new Errore(400, 'Valore non valido');
-  const { dest } = await coppie(env, io.id);
+  const { dest } = await coppie(env, io.id, await impostazione(env, 'fase'));
   const r = await env.DB.prepare('UPDATE desideri SET preso = ? WHERE id = ? AND persona = ?')
     .bind(preso ? 1 : 0, Number(m[1]), dest).run();
   if (!r.meta.changes) throw new Errore(404, 'Non trovato');
@@ -76,7 +75,7 @@ export async function scriviMessaggio(request, env) {
   const aBabbo = verso(v);
   const t = typeof testo === 'string' ? testo.trim() : '';
   if (!t || t.length > 500) throw new Errore(400, 'Messaggio non valido');
-  const c = await coppie(env, io.id);
+  const c = await coppie(env, io.id, await impostazione(env, 'fase'));
   const r = await env.DB.prepare('INSERT INTO messaggi (babbo, destinatario, da_babbo, testo, creato) VALUES (?, ?, ?, ?, ?)')
     .bind(aBabbo ? io.id : c.babbo, aBabbo ? c.dest : io.id, aBabbo ? 1 : 0, t, new Date().toISOString()).run();
   return json({ id: r.meta.last_row_id }, 201);
@@ -87,7 +86,7 @@ export async function segnaLetto(request, env) {
   const { verso: v, id } = await leggiJson(request);
   const aBabbo = verso(v);
   if (!Number.isInteger(id)) throw new Errore(400, 'Id non valido');
-  const c = await coppie(env, io.id);
+  const c = await coppie(env, io.id, await impostazione(env, 'fase'));
   const [b, d] = aBabbo ? [io.id, c.dest] : [c.babbo, io.id];
   const col = aBabbo ? 'letto_da_babbo' : 'letto_da_dest';
   const ok = await env.DB.prepare('SELECT 1 FROM messaggi WHERE id = ? AND babbo = ? AND destinatario = ?').bind(id, b, d).first();

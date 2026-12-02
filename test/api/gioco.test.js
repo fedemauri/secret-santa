@@ -24,10 +24,20 @@ test('setup: gruppo vuoto, 4 persone con desideri, estrazione', async () => {
   for (const p of P) assert.equal((await post(p, '/api/desideri', { testo: 'regalo di ' + p.nome })).status, 201);
   const r = await fetch(BASE + '/api/admin/estrazione', { method: 'POST', headers: { 'X-Admin': 'admin-prova' }, body: '{}' });
   assert.equal(r.status, 200);
-  const c = sql('SELECT babbo, destinatario FROM abbinamenti');
-  destDi = new Map(c.map((r) => [r.babbo, r.destinatario]));
-  babboDi = new Map(c.map((r) => [r.destinatario, r.babbo]));
+  assigna([[0, 1], [1, 2], [2, 3], [3, 0]]); // ciclo fisso: i controlli di anonimato girano sempre
 });
+
+// Sovrascrive le coppie [indice babbo, indice destinatario] tenendo l'elfo di ogni Babbo
+function assigna(coppie) {
+  const elfi = new Map(sql('SELECT babbo, elfo FROM abbinamenti').map((r) => [r.babbo, r.elfo]));
+  sql('DELETE FROM abbinamenti');
+  for (const [b, d] of coppie) sql('INSERT INTO abbinamenti (babbo, destinatario, elfo) VALUES (?, ?, ?)', P[b].id, P[d].id, elfi.get(P[b].id));
+  sql('DELETE FROM messaggi');
+  sql('UPDATE persone SET letto_da_babbo = 0, letto_da_dest = 0');
+  sql('UPDATE desideri SET preso = 0');
+  destDi = new Map(coppie.map(([b, d]) => [P[b].id, P[d].id]));
+  babboDi = new Map(coppie.map(([b, d]) => [P[d].id, P[b].id]));
+}
 
 test('il corpo di /api/io non contiene mai il nome del Babbo, per nessuno', async () => {
   for (const x of P) {
@@ -36,8 +46,7 @@ test('il corpo di /api/io non contiene mai il nome del Babbo, per nessuno', asyn
     const babbo = per(babboDi.get(x.id));
     // `iscritti` elenca per forza tutti gli altri (serve all'ipotesi), Babbo compreso: il resto del corpo no
     const { iscritti, ...resto } = j;
-    // se due persone si sono pescate a vicenda (l'estrazione lo ammette) il Babbo è anche il destinatario e il nome si vede per forza
-    if (babbo.id !== destDi.get(x.id)) assert.ok(!JSON.stringify(resto).includes(babbo.nome), `${x.nome} vede ${babbo.nome}`);
+    assert.ok(!JSON.stringify(resto).includes(babbo.nome), `${x.nome} vede ${babbo.nome}`);
     assert.deepEqual(Object.keys(j.babbo).sort(), ['chat', 'elfo', 'indizi', 'ipotesi', 'nonLetti']);
     assert.equal(j.destinatario.nome, per(destDi.get(x.id)).nome);
     assert.ok(j.iscritti.every((i) => i.id !== x.id) && j.iscritti.length === 3);
@@ -47,17 +56,17 @@ test('il corpo di /api/io non contiene mai il nome del Babbo, per nessuno', asyn
 });
 
 test('"preso": solo il Babbo, visibile a lui e mai al proprietario', async () => {
-  const a = per(babboDi.get(P[0].id)), d = P[0];
+  const a = per(babboDi.get(P[0].id));
   const dest = per(destDi.get(a.id));
   const desiderio = (await io(a)).destinatario.desideri[0];
   assert.equal(desiderio.preso, false);
   assert.equal((await post(a, `/api/desideri/${desiderio.id}/preso`, { preso: true })).status, 204);
   assert.equal((await io(a)).destinatario.desideri[0].preso, true);
-  assert.ok(!JSON.stringify((await io(dest)).desideri).includes('preso'));
+  const { destinatario, ...corpo } = await io(dest); // il proprio destinatario ha il suo `preso`, non è questo
+  assert.ok(!JSON.stringify(corpo).includes('preso'));
   const b = P.find((p) => p.id !== a.id && p.id !== dest.id);
   assert.equal((await post(b, `/api/desideri/${desiderio.id}/preso`, { preso: true })).status, 404);
   assert.equal((await post(a, `/api/desideri/${desiderio.id}/preso`, { preso: 'si' })).status, 400);
-  assert.equal(d.id, P[0].id);
 });
 
 test('chat: arriva con mio:false, nonLetti scende con /api/letto, limiti e permessi', async () => {
@@ -91,7 +100,7 @@ test('chat: arriva con mio:false, nonLetti scende con /api/letto, limiti e perme
   assert.equal((await post(a, '/api/messaggi', { verso: 'altro', testo: 'x' })).status, 400);
   assert.equal((await post(a, '/api/messaggi', { verso: 'destinatario', testo: 'x'.repeat(500) })).status, 201);
   // il Babbo di A non vede la chat di A con il suo destinatario
-  if (babboA.id !== dest.id) assert.ok(!JSON.stringify(await io(babboA)).includes('chi sei?'));
+  assert.ok(!JSON.stringify(await io(babboA)).includes('chi sei?'));
 });
 
 test('prima dell\'estrazione: forma della fase 1 e POST con 409', async () => {
@@ -105,4 +114,17 @@ test('prima dell\'estrazione: forma della fase 1 e POST con 409', async () => {
   } finally {
     sql("UPDATE impostazioni SET valore = 'gioco' WHERE chiave = 'fase'");
   }
+});
+
+test('coppie reciproche (l\'estrazione le ammette): il nome si vede, ma elfo e chat restano separati e senza id', async () => {
+  assigna([[0, 1], [1, 0], [2, 3], [3, 2]]);
+  const [a, b] = P;
+  assert.equal((await post(a, '/api/messaggi', { verso: 'destinatario', testo: 'da babbo' })).status, 201);
+  assert.equal((await post(a, '/api/messaggi', { verso: 'babbo', testo: 'da dest' })).status, 201);
+  const j = await io(a);
+  assert.deepEqual(Object.keys(j.babbo).sort(), ['chat', 'elfo', 'indizi', 'ipotesi', 'nonLetti']);
+  assert.deepEqual(j.destinatario.chat.map((m) => [m.testo, m.mio]), [['da babbo', true]]);
+  assert.deepEqual(j.babbo.chat.map((m) => [m.testo, m.mio]), [['da dest', true]]);
+  assert.deepEqual((await io(b)).destinatario.chat.map((m) => m.testo), ['da dest']);
+  assert.equal((await io(b)).babbo.nonLetti, 1);
 });
