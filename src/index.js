@@ -1,7 +1,8 @@
 import { errore, Errore } from './http.js';
 import { leggiGruppo, iscrivi } from './api/gruppo.js';
-import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto, segnaPreso, scriviMessaggio, segnaLetto, scriviIndizio } from './api/persona.js';
-import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink, salvaEsclusioni, estrazione } from './api/admin.js';
+import { leggiIo, aggiungiDesiderio, cancellaDesiderio, avvisoVisto, segnaPreso, scriviMessaggio, segnaLetto, scriviIndizio, salvaIpotesi } from './api/persona.js';
+import { leggiAdmin, salvaRegole, aperteIscrizioni, togliPersona, nuovoLink, salvaEsclusioni, estrazione,
+  chiudiIpotesi, avviaRivelazione, avantiRivelazione } from './api/admin.js';
 import { ErroreEstrazione } from './estrazione.js';
 
 // [metodo, RegExp, handler(request, env, match)]: i Task successivi aggiungono le rotte /api/*
@@ -16,6 +17,7 @@ const rotte = [
   ['POST', /^\/api\/letto$/, segnaLetto],
   ['PUT', /^\/api\/indizi\/([^/]+)$/, scriviIndizio],
   ['POST', /^\/api\/avviso\/visto$/, avvisoVisto],
+  ['PUT', /^\/api\/ipotesi$/, salvaIpotesi],
   ['GET', /^\/api\/admin$/, leggiAdmin],
   ['PUT', /^\/api\/admin\/regole$/, salvaRegole],
   ['POST', /^\/api\/admin\/iscrizioni$/, aperteIscrizioni],
@@ -23,6 +25,9 @@ const rotte = [
   ['POST', /^\/api\/admin\/persone\/(\d+)\/link$/, nuovoLink],
   ['PUT', /^\/api\/admin\/esclusioni$/, salvaEsclusioni],
   ['POST', /^\/api\/admin\/estrazione$/, estrazione],
+  ['POST', /^\/api\/admin\/ipotesi\/chiudi$/, chiudiIpotesi],
+  ['POST', /^\/api\/admin\/rivelazione\/avvia$/, avviaRivelazione],
+  ['POST', /^\/api\/admin\/rivelazione\/avanti$/, avantiRivelazione],
 ];
 
 const PAGINE = [

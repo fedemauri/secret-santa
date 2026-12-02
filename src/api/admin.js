@@ -1,7 +1,7 @@
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
-import { impostazione, statoAbbinamenti, applicaAbbinamenti, StatoCambiato } from '../db.js';
-import { estrai, rimuovi, inserisci } from '../estrazione.js';
+import { impostazione, statoAbbinamenti, applicaAbbinamenti, StatoCambiato, statoFinale } from '../db.js';
+import { estrai, rimuovi, inserisci, rndSicuro } from '../estrazione.js';
 import { adesso, giornoRoma } from '../tempo.js';
 
 async function richiediAdmin(request, env) {
@@ -117,4 +117,55 @@ export async function nuovoLink(request, env, m) {
   const r = await env.DB.prepare('UPDATE persone SET token_hash = ? WHERE id = ?').bind(await impronta(token), Number(m[1])).run();
   if (!r.meta.changes) throw new Errore(404, 'Non trovato');
   return json({ token });
+}
+
+const FASE = "(SELECT valore FROM impostazioni WHERE chiave = 'fase')";
+
+export async function chiudiIpotesi(request, env) {
+  await richiediAdmin(request, env);
+  const r = await env.DB.prepare("UPDATE impostazioni SET valore = 'ipotesi_chiuse' WHERE chiave = 'fase' AND valore = 'gioco'").run();
+  if (!r.meta.changes) throw new Errore(409, 'Non adesso');
+  return json({ ok: true });
+}
+
+// L'ordine è di tutti gli iscritti di adesso: se intanto qualcuno si ritira, non si scrive niente.
+export async function avviaRivelazione(request, env) {
+  await richiediAdmin(request, env);
+  const ids = (await env.DB.prepare('SELECT id FROM persone ORDER BY id').all()).results.map((r) => r.id);
+  const ordine = [...ids];
+  for (let i = ordine.length - 1; i > 0; i--) { const j = rndSicuro(i + 1); [ordine[i], ordine[j]] = [ordine[j], ordine[i]]; }
+  const valore = JSON.stringify({ ordine, indice: -1 });
+  const [, f] = await env.DB.batch([
+    env.DB.prepare(`INSERT OR REPLACE INTO impostazioni (chiave, valore) SELECT 'rivelazione', ?1 WHERE ${FASE} = 'ipotesi_chiuse'
+      AND (SELECT COALESCE(group_concat(id), '') FROM (SELECT id FROM persone ORDER BY id)) = ?2`).bind(valore, ids.join(',')),
+    env.DB.prepare(`UPDATE impostazioni SET valore = 'rivelazione' WHERE chiave = 'fase' AND valore = 'ipotesi_chiuse'
+      AND (SELECT valore FROM impostazioni WHERE chiave = 'rivelazione') = ?`).bind(valore),
+  ]);
+  if (!f.meta.changes) throw new Errore(409, 'Non adesso');
+  return json({ ok: true });
+}
+
+// Avanza solo dall'indice che il client ha visto: un doppio tocco non salta nessuno.
+// L'unica risposta che dice chi è il Babbo di qualcuno prima della fine: una persona alla volta, sul televisore.
+export async function avantiRivelazione(request, env) {
+  await richiediAdmin(request, env);
+  const { indice } = await leggiJson(request);
+  const [f, riv] = await Promise.all([impostazione(env, 'fase'), impostazione(env, 'rivelazione')]);
+  const stato = f === 'rivelazione' ? JSON.parse(riv) : null;
+  if (!stato || indice !== stato.indice) throw new Errore(409, 'Non adesso');
+  const { ordine } = stato, prossimo = indice + 1;
+  const p = (sql, ...v) => env.DB.prepare(sql).bind(...v);
+  if (prossimo === ordine.length) {
+    const r = await p(`UPDATE impostazioni SET valore = 'finito' WHERE chiave = 'fase' AND valore = 'rivelazione'
+      AND (SELECT valore FROM impostazioni WHERE chiave = 'rivelazione') = ?`, riv).run();
+    if (!r.meta.changes) throw new Errore(409, 'Non adesso');
+    return json({ classifica: (await statoFinale(env)).classifica });
+  }
+  const r = await p(`UPDATE impostazioni SET valore = ? WHERE chiave = 'rivelazione' AND valore = ? AND ${FASE} = 'rivelazione'`,
+    JSON.stringify({ ordine, indice: prossimo }), riv).run();
+  if (!r.meta.changes) throw new Errore(409, 'Non adesso');
+  const { mappa, ipotesi, nomi } = await statoFinale(env);
+  const id = ordine[prossimo], babbo = [...mappa].find(([, d]) => d === id)?.[0];
+  return json({ passo: { nome: nomi.get(id), ipotesi: nomi.get(ipotesi.get(id)) ?? null, babbo: nomi.get(babbo) ?? null,
+    indovinato: babbo !== undefined && ipotesi.get(id) === babbo } });
 }

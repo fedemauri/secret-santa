@@ -1,5 +1,6 @@
 import { scegliElfi, ErroreEstrazione } from './estrazione.js';
 import { Errore } from './http.js';
+import { classifica } from './classifica.js';
 
 export const impostazione = async (env, chiave) =>
   (await env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(chiave).first())?.valore;
@@ -69,6 +70,8 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = 
     st.push(p('INSERT INTO abbinamenti (babbo, destinatario, elfo) VALUES (?, ?, ?)', b, d, tenuti.get(b) ?? nuovi.get(b)));
     if (prima.has(b) && prima.get(b) !== d) st.push(avviso(b, 'destinatario_cambiato'));
     if (prima.has(d) && babbiPrima.get(d) !== b) st.push(avviso(d, 'babbo_nuovo'));
+    // l'ipotesi di d riguardava il Babbo di prima: in gioco ne darà un'altra
+    if (babbiPrima.get(d) !== b) st.push(p('DELETE FROM ipotesi WHERE persona = ?', d));
   }
   for (const [b, d] of prima) if (dopo.get(b) !== d) st.push(
     p('DELETE FROM messaggi WHERE babbo = ? AND destinatario = ?', b, d),
@@ -85,4 +88,17 @@ export async function applicaAbbinamenti(env, stato, dopo, altre = [], daCapo = 
     if (/CHECK constraint failed: a < b/.test(String(e.message) + String(e.cause?.message))) throw new StatoCambiato();
     throw e;
   }
+}
+
+// Coppie, ipotesi e nomi dello stesso istante, con la classifica: servono solo dalla rivelazione in poi.
+export async function statoFinale(env) {
+  const [abb, ipo, pers] = await env.DB.batch([
+    env.DB.prepare('SELECT babbo, destinatario FROM abbinamenti'),
+    env.DB.prepare('SELECT persona, sospetto FROM ipotesi'),
+    env.DB.prepare('SELECT id, nome FROM persone'),
+  ]);
+  const mappa = new Map(abb.results.map((r) => [r.babbo, r.destinatario]));
+  const ipotesi = new Map(ipo.results.map((r) => [r.persona, r.sospetto]));
+  const nomi = new Map(pers.results.map((r) => [r.id, r.nome]));
+  return { mappa, ipotesi, nomi, classifica: classifica(mappa, ipotesi, nomi) };
 }

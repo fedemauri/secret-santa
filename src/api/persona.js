@@ -1,4 +1,4 @@
-import { impostazione } from '../db.js';
+import { impostazione, statoFinale, StatoCambiato } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { personaDaRichiesta } from './gruppo.js';
 import { adesso, giorniIndizi, sbloccato } from '../tempo.js';
@@ -35,7 +35,7 @@ export async function leggiIo(request, env) {
   if (!FASI_GIOCO.includes(fase)) return json(base);
   const c = await coppie(env, io.id, fase).catch((e) => { if (e instanceof Errore) return null; throw e; });
   if (!c) return json(base);
-  const [dd, nomi, mCh, mBa, iscritti, iMiei, iBabbo] = await env.DB.batch([
+  const [dd, nomi, mCh, mBa, iscritti, iMiei, iBabbo, ipo] = await env.DB.batch([
     env.DB.prepare('SELECT id, testo, link, preso FROM desideri WHERE persona = ? ORDER BY id').bind(c.dest),
     env.DB.prepare('SELECT nome FROM persone WHERE id = ?').bind(c.dest),
     env.DB.prepare('SELECT id, da_babbo, testo, creato FROM messaggi WHERE babbo = ? AND destinatario = ? ORDER BY id').bind(io.id, c.dest),
@@ -43,7 +43,10 @@ export async function leggiIo(request, env) {
     env.DB.prepare('SELECT id, nome FROM persone WHERE id <> ? ORDER BY nome').bind(io.id),
     env.DB.prepare('SELECT giorno, testo FROM indizi WHERE babbo = ? AND destinatario = ?').bind(io.id, c.dest),
     env.DB.prepare('SELECT giorno, testo FROM indizi WHERE babbo = ? AND destinatario = ? ORDER BY giorno').bind(c.babbo, io.id),
+    env.DB.prepare('SELECT sospetto FROM ipotesi WHERE persona = ?').bind(io.id),
   ]);
+  // il nome del Babbo e la classifica solo dopo l'ultima persona della rivelazione
+  const fine = fase === 'finito' ? await statoFinale(env) : null;
   const ora = adesso(request, env);
   const scritti = new Map(iMiei.results.map((r) => [r.giorno, r.testo]));
   const indiziMiei = giorniIndizi(await impostazione(env, 'data_estrazione'))
@@ -56,8 +59,9 @@ export async function leggiIo(request, env) {
   return json({ ...base,
     destinatario: { nome: nomi.results[0]?.nome ?? (() => { throw new Errore(409, 'Non ancora'); })(),
       desideri: dd.results.map((d) => ({ ...d, preso: d.preso === 1 })), ...chat(mCh, true, p.letto_da_babbo) },
-    babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: iBabbo.results.filter((r) => sbloccato(r.giorno, ora)), ipotesi: null },
-    mioElfo: c.mioElfo, iscritti: iscritti.results, indiziMiei });
+    babbo: { elfo: c.elfoBabbo, ...chat(mBa, false, p.letto_da_dest), indizi: iBabbo.results.filter((r) => sbloccato(r.giorno, ora)),
+      ipotesi: ipo.results[0]?.sospetto ?? null, ...(fine && { nome: fine.nomi.get(c.babbo) }) },
+    mioElfo: c.mioElfo, iscritti: iscritti.results, indiziMiei, ...(fine && { classifica: fine.classifica }) });
 }
 
 export async function segnaPreso(request, env, m) {
@@ -148,5 +152,19 @@ export async function scriviIndizio(request, env, m) {
     ? env.DB.prepare('INSERT INTO indizi (babbo, destinatario, giorno, testo) VALUES (?, ?, ?, ?) ON CONFLICT (babbo, giorno) DO UPDATE SET destinatario = excluded.destinatario, testo = excluded.testo')
         .bind(io.id, c.dest, giorno, t)
     : env.DB.prepare('DELETE FROM indizi WHERE babbo = ? AND giorno = ?').bind(io.id, giorno)).run();
+  return new Response(null, { status: 204 });
+}
+
+export async function salvaIpotesi(request, env) {
+  const io = await richiediPersona(request, env);
+  const { sospetto } = await leggiJson(request);
+  if (!Number.isInteger(sospetto) || sospetto === io.id) throw new Errore(400, 'Ipotesi non valida');
+  if ((await impostazione(env, 'fase')) !== 'gioco') throw new Errore(409, 'Ipotesi chiuse');
+  if (!(await env.DB.prepare('SELECT 1 FROM persone WHERE id = ?').bind(sospetto).first())) throw new Errore(400, 'Ipotesi non valida');
+  // fase e sospetto si ricontrollano nella scrittura: una chiusura o un ritiro arrivati nel frattempo vincono
+  const r = await env.DB.prepare(`INSERT INTO ipotesi (persona, sospetto) SELECT ?1, ?2
+    WHERE (SELECT valore FROM impostazioni WHERE chiave = 'fase') = 'gioco' AND ?2 IN (SELECT id FROM persone)
+    ON CONFLICT (persona) DO UPDATE SET sospetto = excluded.sospetto`).bind(io.id, sospetto).run();
+  if (!r.meta.changes) throw new StatoCambiato();
   return new Response(null, { status: 204 });
 }

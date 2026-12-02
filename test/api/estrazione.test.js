@@ -153,7 +153,8 @@ test('ritiro: {"ok":true}, coppie sparite senza chat e indizi, avvisi, le altre 
     assert.equal((await (await io(p.token)).json()).avviso, atteso, p.nome);
   }
   assert.ok(['destinatario_cambiato', 'tutti_e_due'].includes(sql('SELECT avviso FROM persone WHERE id = ?', y)[0].avviso));
-  assert.deepEqual(sql('SELECT persona, sospetto FROM ipotesi'), [{ persona: f, sospetto: a }]);
+  // l'ipotesi di f resta solo se il suo Babbo non è cambiato (riguardava un'altra persona)
+  assert.deepEqual(sql('SELECT persona, sospetto FROM ipotesi'), bp.get(f) === bd.get(f) ? [{ persona: f, sospetto: a }] : []);
   assert.equal((await io(P[2].token)).status, 401);
   for (const q of ['persone WHERE id = ?1', 'desideri WHERE persona = ?1', 'esclusioni WHERE a = ?1 OR b = ?1',
     'abbinamenti WHERE babbo = ?1 OR destinatario = ?1', 'messaggi WHERE babbo = ?1 OR destinatario = ?1',

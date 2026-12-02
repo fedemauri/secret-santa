@@ -121,3 +121,14 @@ test('elfiPer: nomi mai in uso; se non bastano, vecchi ma mai il proprio né uno
     }
   }
 });
+
+test('applicaAbbinamenti: chi ha un Babbo nuovo perde la sua ipotesi, gli altri la tengono', async () => {
+  const [db] = conTre(); // 3 → 1, 1 → 2, 2 → 3
+  const env = envDi(db);
+  db.exec("UPDATE impostazioni SET valore = 'ipotesi_chiuse' WHERE chiave = 'fase'");
+  db.exec('INSERT INTO ipotesi VALUES (1, 3), (3, 1)');
+  const stato = await statoAbbinamenti(env);
+  // via 2: 1 → 3 e 3 → 1; il Babbo di 1 resta 3, quello di 3 era 2 e diventa 1
+  await applicaAbbinamenti(env, stato, new Map([[1, 3], [3, 1]]), [env.DB.prepare('DELETE FROM persone WHERE id = 2')]);
+  assert.deepEqual(db.prepare('SELECT persona, sospetto FROM ipotesi').all().map((r) => ({ ...r })), [{ persona: 1, sospetto: 3 }]);
+});
