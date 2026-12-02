@@ -13,8 +13,17 @@ const h = (p) => ({ Authorization: 'Bearer ' + p.token, 'content-type': 'applica
 const io = async (p) => (await fetch(BASE + '/api/io', { headers: h(p) })).json();
 const ipotesi = (p, sospetto) => fetch(BASE + '/api/ipotesi', { method: 'PUT', headers: h(p), body: JSON.stringify({ sospetto }) });
 const adm = (percorso, metodo = 'POST', corpo = {}, admin = 'admin-prova') => fetch(BASE + '/api/admin' + percorso,
-  { method: metodo, headers: { 'X-Admin': admin, 'X-Ora-Finta': '2026-12-22T20:00:00Z' }, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  { method: metodo, headers: { 'X-Admin': admin, 'X-Ora-Finta': '2026-12-22T20:00:00Z' }, body: metodo === 'GET' || corpo === undefined ? undefined : JSON.stringify(corpo) });
 const avanti = (indice) => adm('/rivelazione/avanti', 'POST', { indice });
+const ricarica = () => adm('/rivelazione', 'GET', undefined);
+// il pannello: solo a che punto è la rivelazione, nessuna coppia, nessun ordine, nessun passo
+async function pannello() {
+  const t = await (await adm('', 'GET', undefined)).text(), j = JSON.parse(t);
+  assert.deepEqual(Object.keys(j).sort(), ['codiceGruppo', 'contatori', 'esclusioni', 'fase', 'iscrizioniAperte', 'persone', 'regole', 'rivelazione']);
+  for (const p of j.persone) assert.deepEqual(Object.keys(p).sort(), ['id', 'nome']);
+  assert.ok(!/babbo|destinatario|ordine|passo|classifica|"ipotesi"/i.test(t), t);
+  return j;
+}
 
 const P = [];
 const nome = (id) => P.find((p) => p.id === id).nome;
@@ -36,6 +45,7 @@ test('setup: gruppo vuoto, 4 persone in ciclo fisso', async () => {
 
 test('nuove rotte admin senza X-Admin: 403', async () => {
   for (const r of ['/ipotesi/chiudi', '/rivelazione/avvia', '/rivelazione/avanti']) assert.equal((await adm(r, 'POST', {}, 'no')).status, 403, r);
+  assert.equal((await adm('/rivelazione', 'GET', undefined, 'no')).status, 403);
 });
 
 test('ipotesi in gioco: 204, si cambia, sé stesso o non iscritto 400', async () => {
@@ -55,6 +65,8 @@ test('ipotesi in gioco: 204, si cambia, sé stesso o non iscritto 400', async ()
 test('avvia e avanti fuori fase: 409', async () => {
   assert.equal((await adm('/rivelazione/avvia')).status, 409);
   assert.equal((await avanti(-1)).status, 409);
+  assert.equal((await ricarica()).status, 409);
+  assert.equal((await pannello()).rivelazione, null);
 });
 
 test('chiudi: solo da gioco; poi le ipotesi danno 409', async () => {
@@ -78,6 +90,8 @@ test('avvia: ordine casuale di tutti, indice -1; nessun Babbo nelle risposte', a
   assert.deepEqual([...ordine].sort((a, b) => a - b), P.map((p) => p.id).sort((a, b) => a - b));
   assert.equal((await adm('/rivelazione/avvia')).status, 409);
   assert.equal((await adm('/ipotesi/chiudi')).status, 409);
+  assert.deepEqual((await pannello()).rivelazione, { indice: -1, totale: 4 });
+  assert.equal((await ricarica()).status, 409, 'nessuno ancora rivelato');
   for (const p of P) {
     const j = await io(p);
     assert.deepEqual(Object.keys(j.babbo).sort(), ['chat', 'elfo', 'indizi', 'ipotesi', 'nonLetti']);
@@ -102,8 +116,13 @@ test('avanti: una persona alla volta, il doppio tocco dà 409; dopo l\'ultima la
     const r = await avanti(i);
     assert.equal(r.status, 200);
     const id = ordine[i + 1];
-    assert.deepEqual(await r.json(), { passo: { nome: nome(id), ipotesi: ipo.has(id) ? nome(ipo.get(id)) : null,
-      babbo: nome(babboDi.get(id)), indovinato: ipo.get(id) === babboDi.get(id) } });
+    const atteso = { passo: { nome: nome(id), ipotesi: ipo.has(id) ? nome(ipo.get(id)) : null,
+      babbo: nome(babboDi.get(id)), indovinato: ipo.get(id) === babboDi.get(id) } };
+    assert.deepEqual(await r.json(), atteso);
+    const rr = await ricarica();
+    assert.equal(rr.status, 200);
+    assert.deepEqual(await rr.json(), atteso, 'dopo un ricaricamento, la stessa persona');
+    assert.deepEqual((await pannello()).rivelazione, { indice: i + 1, totale: 4 });
     assert.equal((await avanti(i)).status, 409, 'doppio tocco');
     assert.equal((await avanti(i + 5)).status, 409);
     assert.equal(fase(), 'rivelazione');
@@ -113,6 +132,8 @@ test('avanti: una persona alla volta, il doppio tocco dà 409; dopo l\'ultima la
   assert.equal(r.status, 200);
   const { classifica } = await r.json();
   assert.equal(fase(), 'finito');
+  assert.deepEqual(await (await ricarica()).json(), { classifica });
+  assert.deepEqual((await pannello()).rivelazione, { indice: 3, totale: 4 });
   // Marco e Sara indovinano; Luca sbaglia (Sara Babbo perfetto); Giulia non risponde (Luca Babbo perfetto)
   assert.deepEqual(classifica.map((c) => [c.nome, c.punti, c.indovinato, c.babboPerfetto]), [
     ['Sara Gamma', 2, true, true], ['Luca Delta', 1, false, true], ['Marco Beta', 1, true, false], ['Giulia Alfa', 0, false, false]]);

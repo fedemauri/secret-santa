@@ -11,7 +11,7 @@ async function richiediAdmin(request, env) {
 
 export async function leggiAdmin(request, env) {
   await richiediAdmin(request, env);
-  const [fase, aperte, regole, persone, esclusioni, contatori] = await Promise.all([
+  const [fase, aperte, regole, persone, esclusioni, contatori, riv] = await Promise.all([
     impostazione(env, 'fase'), impostazione(env, 'iscrizioni_aperte'), impostazione(env, 'regole'),
     env.DB.prepare('SELECT id, nome FROM persone ORDER BY id').all(),
     env.DB.prepare('SELECT a, b FROM esclusioni ORDER BY a, b').all(),
@@ -19,10 +19,13 @@ export async function leggiAdmin(request, env) {
     env.DB.prepare(`SELECT (SELECT COUNT(DISTINCT babbo) FROM indizi) AS conIndizi,
       (SELECT COUNT(DISTINCT CASE WHEN da_babbo THEN babbo ELSE destinatario END) FROM messaggi) AS conMessaggi,
       (SELECT COUNT(*) FROM ipotesi) AS conIpotesi`).first(),
+    impostazione(env, 'rivelazione'),
   ]);
+  // solo a che punto è la rivelazione, per ridisegnare la pagina dopo un ricaricamento
+  const r = ['rivelazione', 'finito'].includes(fase) ? JSON.parse(riv) : null;
   return json({ fase, iscrizioniAperte: aperte === '1', codiceGruppo: env.CODICE_GRUPPO, regole: JSON.parse(regole),
     persone: persone.results, esclusioni: esclusioni.results.map((e) => [e.a, e.b]),
-    contatori });
+    contatori, rivelazione: r && { indice: r.indice, totale: r.ordine.length } });
 }
 
 export async function salvaRegole(request, env) {
@@ -164,8 +167,22 @@ export async function avantiRivelazione(request, env) {
   const r = await p(`UPDATE impostazioni SET valore = ? WHERE chiave = 'rivelazione' AND valore = ? AND ${FASE} = 'rivelazione'`,
     JSON.stringify({ ordine, indice: prossimo }), riv).run();
   if (!r.meta.changes) throw new Errore(409, 'Non adesso');
+  return json({ passo: await passo(env, ordine[prossimo]) });
+}
+
+async function passo(env, id) {
   const { mappa, ipotesi, nomi } = await statoFinale(env);
-  const id = ordine[prossimo], babbo = [...mappa].find(([, d]) => d === id)?.[0];
-  return json({ passo: { nome: nomi.get(id), ipotesi: nomi.get(ipotesi.get(id)) ?? null, babbo: nomi.get(babbo) ?? null,
-    indovinato: babbo !== undefined && ipotesi.get(id) === babbo } });
+  const babbo = [...mappa].find(([, d]) => d === id)?.[0];
+  return { nome: nomi.get(id), ipotesi: nomi.get(ipotesi.get(id)) ?? null, babbo: nomi.get(babbo) ?? null,
+    indovinato: babbo !== undefined && ipotesi.get(id) === babbo };
+}
+
+// Dopo un ricaricamento: di nuovo la persona attuale (mai una non ancora rivelata), oppure la classifica alla fine.
+export async function leggiRivelazione(request, env) {
+  await richiediAdmin(request, env);
+  const [f, riv] = await Promise.all([impostazione(env, 'fase'), impostazione(env, 'rivelazione')]);
+  if (f === 'finito') return json({ classifica: (await statoFinale(env)).classifica });
+  const stato = f === 'rivelazione' ? JSON.parse(riv) : null;
+  if (!stato || stato.indice < 0) throw new Errore(409, 'Non adesso');
+  return json({ passo: await passo(env, stato.ordine[stato.indice]) });
 }
