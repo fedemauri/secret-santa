@@ -6,15 +6,16 @@ const giornoBreve = (g) => `${g.slice(8, 10)}/${g.slice(5, 7)}`;
 const GIORNO = new Intl.DateTimeFormat('it-IT', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' });
 const giornoLungo = (g) => { const s = GIORNO.format(new Date(g + 'T12:00:00Z')); return s[0].toUpperCase() + s.slice(1); };
 
-const numero = (giorni, g) => `Indizio ${giorni.indexOf(g) + 1} di ${giorni.length}`;
+const numero = (giorni, g) => giorni.includes(g) ? `Indizio ${giorni.indexOf(g) + 1} di ${giorni.length}` : 'Indizio';
 
 // quelli del proprio Babbo: usciti a tutta riga, i giorni da venire come caselle chiuse (non dicono se c'è un indizio)
-export function indiziBabbo(usciti, giorni) {
-  if (!cambiato('indiziBabbo', [usciti, giorni])) return;
-  const ul = $('#indizi-babbo'), mancano = giorni.length - usciti.length;
+// `mancano`: solo i giorni ancora chiusi, così non si vede se un giorno già aperto è stato saltato
+export function indiziBabbo(usciti, giorni, mancano) {
+  if (!cambiato('indiziBabbo', [usciti, giorni, mancano])) return;
+  const ul = $('#indizi-babbo');
   ul.replaceChildren(
     ...usciti.map((i) => { const li = el('li', 'aperto px'); li.append(el('span', 'giorno', `${numero(giorni, i.giorno)} (${giornoBreve(i.giorno)})`), el('span', '', i.testo)); return li; }),
-    ...(mancano > 0 ? [el('li', 'chiuso px', mancano === 1 ? 'Ne manca ancora 1, alle 9 del suo giorno.' : `Ne mancano ancora ${mancano}, alle 9 del loro giorno.`)] : []),
+    ...(mancano > 0 ? [el('li', 'chiuso resto px', mancano === 1 ? 'Ne manca ancora 1, alle 9 del suo giorno.' : `Ne mancano ancora ${mancano}, alle 9 del loro giorno.`)] : []),
   );
   if (!usciti.length && !mancano) ul.append(el('li', 'vuoto', 'Nessun indizio.'));
 }

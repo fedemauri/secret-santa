@@ -192,6 +192,7 @@ body.verde .testata h1{text-shadow:4px 4px 0 var(--verde-scuro)}
 .indizi li.chiuso{background:var(--maglia-verde,none) 0 0/10px 10px,var(--verde);color:var(--panna);text-align:center;--b:var(--verde-scuro)}
 .indizi li.chiuso .giorno{color:var(--panna);font:400 15px/1.2 var(--f-pixel);text-shadow:2px 2px 0 var(--verde-scuro)}
 .indizi li.chiuso span:last-child{font-size:16px;text-shadow:2px 2px 0 var(--verde-scuro)}
+.indizi li.resto{grid-column:1/-1;min-height:0;text-align:left}
 .indizi .vuoto{grid-column:1/-1;min-height:0;padding:0;color:var(--inchiostro-tenue);font-style:italic}
 
 /* indizi da programmare per il destinatario */
