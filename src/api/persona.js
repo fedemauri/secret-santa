@@ -1,3 +1,4 @@
+import { impostazione } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { personaDaRichiesta } from './gruppo.js';
 
@@ -6,9 +7,6 @@ async function richiediPersona(request, env) {
   if (!p) throw new Errore(401, 'Non autorizzato');
   return p;
 }
-
-const impostazione = async (env, chiave) =>
-  (await env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(chiave).first())?.valore;
 
 export async function leggiIo(request, env) {
   const io = await richiediPersona(request, env);

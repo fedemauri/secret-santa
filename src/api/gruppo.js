@@ -1,3 +1,4 @@
+import { impostazione } from '../db.js';
 import { json, Errore, leggiJson } from '../http.js';
 import { nuovoToken, impronta, uguali } from '../token.js';
 import { normalizzaNome } from '../nomi.js';
@@ -6,9 +7,6 @@ async function richiediGruppo(request, env) {
   if (!env.CODICE_GRUPPO || !(await uguali(request.headers.get('X-Gruppo') ?? '', env.CODICE_GRUPPO)))
     throw new Errore(403, 'Codice del gruppo non valido');
 }
-
-const impostazione = async (env, chiave) =>
-  (await env.DB.prepare('SELECT valore FROM impostazioni WHERE chiave = ?').bind(chiave).first())?.valore;
 
 export async function personaDaRichiesta(request, env) {
   const m = /^Bearer (\S+)$/.exec(request.headers.get('Authorization') ?? '');
