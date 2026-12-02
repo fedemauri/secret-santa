@@ -36,7 +36,8 @@ test('il corpo di /api/io non contiene mai il nome del Babbo, per nessuno', asyn
     const babbo = per(babboDi.get(x.id));
     // `iscritti` elenca per forza tutti gli altri (serve all'ipotesi), Babbo compreso: il resto del corpo no
     const { iscritti, ...resto } = j;
-    assert.ok(!JSON.stringify(resto).includes(babbo.nome), `${x.nome} vede ${babbo.nome}`);
+    // se due persone si sono pescate a vicenda (l'estrazione lo ammette) il Babbo è anche il destinatario e il nome si vede per forza
+    if (babbo.id !== destDi.get(x.id)) assert.ok(!JSON.stringify(resto).includes(babbo.nome), `${x.nome} vede ${babbo.nome}`);
     assert.deepEqual(Object.keys(j.babbo).sort(), ['chat', 'elfo', 'indizi', 'ipotesi', 'nonLetti']);
     assert.equal(j.destinatario.nome, per(destDi.get(x.id)).nome);
     assert.ok(j.iscritti.every((i) => i.id !== x.id) && j.iscritti.length === 3);
@@ -90,7 +91,7 @@ test('chat: arriva con mio:false, nonLetti scende con /api/letto, limiti e perme
   assert.equal((await post(a, '/api/messaggi', { verso: 'altro', testo: 'x' })).status, 400);
   assert.equal((await post(a, '/api/messaggi', { verso: 'destinatario', testo: 'x'.repeat(500) })).status, 201);
   // il Babbo di A non vede la chat di A con il suo destinatario
-  assert.ok(!JSON.stringify(await io(babboA)).includes('chi sei?'));
+  if (babboA.id !== dest.id) assert.ok(!JSON.stringify(await io(babboA)).includes('chi sei?'));
 });
 
 test('prima dell\'estrazione: forma della fase 1 e POST con 409', async () => {
