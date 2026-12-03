@@ -1,108 +1,125 @@
 # Secret Santa
 
-*[Read in English](README.en.md)*
+*[Leggi in italiano](README.it.md)*
 
-Il Secret Santa degli amici, Natale 2026: un Cloudflare Worker con un database D1, pagine in HTML e JavaScript
-semplice, senza build e senza dipendenze npm.
+A small web app for a Secret Santa among friends, built for Christmas 2026: one Cloudflare Worker, a D1 database,
+and plain HTML and JavaScript pages. No build step and no npm dependencies.
 
-## Le pagine
+> **The app itself is in Italian**: pages, guides, messages and code names. An English version is planned
+> ([#1](https://github.com/fedemauri/secret-santa/issues/1)). This file explains what it does and how to run it
+> for your own group.
 
-| Indirizzo | Chi | Cosa |
+## How the game works
+
+- **Signing up**: organizers share one group link; everyone signs up with just their name (no email, no password,
+  no app) and gets a personal link.
+- **The draw**: organizers can set pairs that must not draw each other (e.g. couples), then run the draw. Nobody
+  draws themselves, and the panel never shows who drew whom: only names and counters.
+- **During the game**, each personal page shows:
+  - the rules and a countdown to the exchange;
+  - wishlists, so each Santa sees what their recipient wants and can mark items as already bought;
+  - an anonymous chat with your Santa and with your recipient, where Santas appear under an elf name
+    (e.g. *Elfo Zenzerino*);
+  - four clues that each Santa writes for their recipient: one unlocks every 3 days at 9:00, the last one on the
+    exchange day;
+  - your guess about who your Santa is.
+- **The exchange night**: organizers close the guesses and start the reveal on a TV. One person at a time: their
+  guess, then a slot machine spins and stops on their real Santa. Then the leaderboard.
+- **Scoring**: 1 point if you guess your Santa; 1 point as a Santa if your recipient does *not* guess you.
+
+## The pages
+
+| Path | Who | What |
 |---|---|---|
-| `/<CODICE_GRUPPO>` | tutti | regole e iscrizione; dopo l'iscrizione il link personale |
-| `/p/<token>` | ognuno | la propria pagina: regole, conto alla rovescia, liste dei desideri, chat, i quattro indizi (uno ogni 3 giorni, l'ultimo il giorno dello scambio), l'ipotesi sul proprio Babbo; dopo la rivelazione il proprio Babbo e la classifica |
-| `/admin/<ADMIN_TOKEN>` | chi organizza | pannello: iscritti, regole, iscrizioni, estrazione, link perso, la serata (chiudi le ipotesi, avvia la rivelazione) |
-| `/admin/<ADMIN_TOKEN>/rivela` | il televisore | la rivelazione: una persona per tocco, poi la classifica |
-| `/guida` | tutti | la guida per chi gioca (pulsante «Come si gioca» nelle pagine del gruppo e personale, «Leggi la guida completa» nella pagina base) |
-| `/admin/<ADMIN_TOKEN>/guida` | chi organizza | la guida per chi organizza (pulsante nel pannello) |
+| `/<CODICE_GRUPPO>` | everyone | rules and sign-up; after signing up, the personal link |
+| `/p/<token>` | each player | their own page: rules, countdown, wishlists, chat, clues, guess; after the reveal, their Santa and the leaderboard |
+| `/admin/<ADMIN_TOKEN>` | organizers | panel: players, rules, sign-ups, exclusions, draw, lost links, the exchange night |
+| `/admin/<ADMIN_TOKEN>/rivela` | the TV | the reveal: one person per tap, then the leaderboard |
+| `/guida` | everyone | the players' guide |
+| `/admin/<ADMIN_TOKEN>/guida` | organizers | the organizers' guide |
 
-Nel pannello non c'è mai chi ha pescato chi: solo nomi e contatori.
+Personal links are never stored: the database keeps only their SHA-256 hash. A player who loses their link gets
+a new one from the panel.
 
-Se cambia una regola, si aggiornano `public/guida.html` / `public/guida-admin.html`.
+After the draw nobody else can sign up. To add someone, **cancel the draw** in the panel (only while the game is
+running, with a double confirmation): the new person signs up with the group link, then you **run the draw**
+again. Cancelling deletes the pairs, chats, clues, guesses and "already bought" marks; players, wishlists and
+exclusions stay, and everyone sees a notice on their page.
 
-Dopo l'estrazione non si iscrive più nessuno (403, e il pannello non offre di riaprire le iscrizioni): per aggiungere
-qualcuno: **Annulla l'estrazione** nel pannello (solo a gioco aperto, doppia conferma) → la persona nuova si iscrive
-col link del gruppo → **Fai l'estrazione** di nuovo. L'annullamento cancella abbinamenti, chat, indizi, ipotesi e
-«già preso»; restano iscritti, liste dei desideri ed esclusioni, e tutti trovano un avviso sulla loro pagina.
+## Run it for your group
 
-## La sera dello scambio (22/12)
+You need a Cloudflare account (the free plan is enough), [Wrangler](https://developers.cloudflare.com/workers/wrangler/)
+4 and Node 20 or newer.
 
-1. Dal pannello, quando siete tutti insieme: **Chiudi le ipotesi**. Da lì nessuno cambia più la sua.
-2. **Avvia la rivelazione**: si apre la pagina per il televisore (o un telefono girato). *Schermo intero* in alto a
-   destra, dove il browser lo permette.
-3. A ogni tocco, barra spaziatrice o freccia a destra: prima il nome e la sua ipotesi, poi lo slot gira e si ferma sul
-   vero Babbo, poi la persona dopo. Alla fine la tabella dei record.
-4. Se la pagina si chiude o si ricarica, si riprende dal pannello (*Riprendi la rivelazione*): torna sulla persona a
-   cui eravate, col Babbo ancora coperto. Un doppio tocco non salta nessuno.
-
-Per vedere gli errori mentre succedono: `wrangler tail secret-santa`.
-
-Durante la rivelazione le pagine personali dicono solo «guarda la TV»: il proprio Babbo compare lì dopo l'ultima
-persona, con la classifica.
-
-## Provare in locale
-
-Serve `wrangler` (4.168 sul Mac) e Node 20 o più nuovo.
+### Try it locally
 
 ```bash
-npm test          # logica pura (node --test)
-npm run prova     # D1 locale nuovo + wrangler dev + test delle API, poi chiude tutto
+npm test          # pure logic (node --test)
+npm run prova     # fresh local D1 + wrangler dev + API tests, then shuts everything down
 ```
 
-Per guardare le pagine nel browser:
+To click through the pages in a browser:
 
 ```bash
 STATO=$(mktemp -d)
 wrangler d1 migrations apply DB --local --persist-to "$STATO"
 wrangler dev --port 8787 --persist-to "$STATO" --var ADMIN_TOKEN:admin-prova --var CODICE_GRUPPO:gruppo-prova
-# gruppo:  http://127.0.0.1:8787/gruppo-prova
-# pannello: http://127.0.0.1:8787/admin/admin-prova
-# televisore: http://127.0.0.1:8787/admin/admin-prova/rivela
-node scripts/finti.mjs http://127.0.0.1:8787 gruppo-prova 10   # 10 iscritti finti, stampa i loro link
+# group:  http://127.0.0.1:8787/gruppo-prova
+# panel:  http://127.0.0.1:8787/admin/admin-prova
+# TV:     http://127.0.0.1:8787/admin/admin-prova/rivela
+node scripts/finti.mjs http://127.0.0.1:8787 gruppo-prova 10   # 10 fake players, prints their links
 ```
 
-## Segreti
+### Deploy
 
-Due secret del Worker, uno per ambiente (`prova` e produzione):
-
-- `ADMIN_TOKEN`: il token del pannello;
-- `CODICE_GRUPPO`: il codice nel link del gruppo.
-
-Si generano con lo stesso generatore dei link personali e si salvano in un password manager:
-
-```bash
-node --input-type=module -e "import { nuovoToken } from './src/token.js'; console.log(nuovoToken())"
-# il valore va nel password manager prima di passarlo a wrangler
-wrangler secret put ADMIN_TOKEN --env prova     # e senza --env per la produzione
-wrangler secret put CODICE_GRUPPO --env prova
-```
-
-## Pubblicare
-
-Una volta sola:
+Two environments: `prova` (staging) and production. Once:
 
 ```bash
 wrangler d1 create babbo-segreto
 wrangler d1 create babbo-segreto-prova
-# copia i due database_id nel wrangler.toml (produzione e [env.prova])
+# put the two database_id values in wrangler.toml (production and [env.prova])
 wrangler d1 migrations apply DB --remote
 wrangler d1 migrations apply DB --remote --env prova
 ```
 
-A ogni rilascio, prima la prova e poi la produzione:
+Two Worker secrets per environment:
+
+- `ADMIN_TOKEN`: the panel token. Whoever has it runs the game;
+- `CODICE_GRUPPO`: the code in the group link.
+
+Generate them with the same generator used for personal links and keep them in a password manager:
+
+```bash
+node --input-type=module -e "import { nuovoToken } from './src/token.js'; console.log(nuovoToken())"
+wrangler secret put ADMIN_TOKEN --env prova     # and without --env for production
+wrangler secret put CODICE_GRUPPO --env prova
+```
+
+Every release, staging first:
 
 ```bash
 npm test && npm run prova
 wrangler deploy --env prova
-node scripts/finti.mjs https://secret-santa-prova.<account>.workers.dev <codice-prova> 10
+node scripts/finti.mjs https://secret-santa-prova.<account>.workers.dev <staging-group-code> 10
 wrangler deploy
 ```
 
-L'ambiente `prova` ha `CONSENTI_ORA_FINTA=1` (data finta per gli indizi nei test); la produzione no.
+The `prova` environment has `CONSENTI_ORA_FINTA=1`, which lets tests fake the current date for the clues;
+production does not.
 
-## Spegnere (entro il 31/01/2027, promemoria)
+Then open the panel at `/admin/<ADMIN_TOKEN>`, set the rules (budget, date and time, place) and send the group link.
+To watch errors live: `wrangler tail secret-santa`.
 
-Finito il gioco si cancella tutto, Worker e database, in tutti e due gli ambienti:
+### Things to adapt before using it
+
+- **Dates in the guides**: `public/guida.html` and `public/guida-admin.html` mention the 2026 dates by hand
+  (exchange on 22/12, clues on 13, 16, 19 and 22/12, shutdown by 31/01/2027). The app itself follows the exchange
+  date set in the panel; only the guides' text needs editing.
+- **Time zone**: clue unlocking and dates use `Europe/Rome` (`src/tempo.js`, `public/`).
+
+### Shutting it down
+
+When the game is over, delete everything in both environments:
 
 ```bash
 wrangler delete
@@ -111,4 +128,8 @@ wrangler d1 delete babbo-segreto
 wrangler d1 delete babbo-segreto-prova
 ```
 
-Poi si archiviano i segreti e il repo su GitHub.
+Deleting the databases deletes chats, clues, wishlists and the leaderboard: save anything you want to keep first.
+
+## License
+
+[MIT](LICENSE)
