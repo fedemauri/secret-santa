@@ -1,5 +1,7 @@
 # Secret Santa
 
+*[Read in English](README.en.md)*
+
 Il Secret Santa degli amici, Natale 2026: un Cloudflare Worker con un database D1, pagine in HTML e JavaScript
 semplice, senza build e senza dipendenze npm.
 
